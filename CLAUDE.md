@@ -61,6 +61,7 @@ js/
     theorems.js          ← THEOREMS + ALL_THEOREMS (sole source of truth)
     game.js              ← GAME_QUESTIONS — currently unused; Game 1 builds its pool from ALL_THEOREMS directly (see "Learning Games")
     game2.js             ← GAME2_SCENARIOS for Learning Game 2 (true/false statements)
+    game3.js             ← GAME3_QUESTIONS for Learning Game 3 (definition + theorems)
   core/
     parser.js            ← Parser: parseText, stripLinks, findDefinitionId
     router.js            ← Router: navigate, current, init
@@ -140,6 +141,7 @@ Hash-based: `window.location.hash`. Format: `#/section/sub/index`
 | `#/definitions/:id`              | Definition detail   |
 | `#/learning/1`                   | Learning Game 1 — identify theorem from diagram |
 | `#/learning/2`                   | Learning Game 2 — select all true statements for a shape |
+| `#/learning/3`                   | Learning Game 3 — identify the definition shown + pick its relevant theorems |
 | `#/learning/:otherId`            | "Under construction" placeholder |
 
 `Router.current()` returns decoded URL segments (handles Hebrew IDs via `decodeURIComponent`).
@@ -192,7 +194,7 @@ Do **not** use the unused `specialLinks` field pattern; use standard `@id@` synt
 
 ## Learning Games
 
-`PageLearning` (`js/pages/learning.js`) implements two self-contained quiz games, routed via `#/learning/1` and `#/learning/2`. Any other `moduleId` falls back to an "under construction" placeholder — this is intentional, not dead code to remove.
+`PageLearning` (`js/pages/learning.js`) implements three self-contained quiz games, routed via `#/learning/1`, `#/learning/2` and `#/learning/3`. Any other `moduleId` falls back to an "under construction" placeholder — this is intentional, not dead code to remove.
 
 **Game 1 — "מה המשפט?"** (identify the theorem from its diagram)
 - Question pool = every `ALL_THEOREMS` entry that has a `diagram` key present in `DIAGRAM_RENDERERS` — no separate data file, it's derived directly from `theorems.js`.
@@ -203,7 +205,14 @@ Do **not** use the unused `specialLinks` field pattern; use standard `@id@` synt
 - True statements are pulled live from `THEOREMS[correctSource.categoryKey].items` filtered by `correctSource.subcat` — **never hardcode the correct statement text in `game2.js`**, only `falseStatements`, so the game can't drift out of sync with the theorem data.
 - `pickTheoremText` splits on `וההפך:` and picks one clause at random, so a theorem's forward and converse phrasing both appear as distinct possible statements across plays.
 
-**Sound**: both games call `SoundManager.playCorrect()` on a correct answer and `SoundManager.playWrong()` on a wrong one (`js/utils/sound.js`; assets `public/sounds/correct.wav`, `public/sounds/wrong.mp3`).
+**Game 3 — "זהה את ההגדרה"** (pick the definition shown + all its relevant theorems)
+- Driven by `GAME3_QUESTIONS` (`js/data/game3.js`): `{ targetDefinitionId, definitionDistractors[], correctTheoremIds[], theoremDistractors[] }`. Definition ids are `DEFINITIONS` keys; theorem ids are `THEOREMS` item ids (`t15`, `q8`, `c20`…). The diagram is **not stored** — it comes from `DEFINITIONS[targetDefinitionId].diagram` via `DIAGRAM_RENDERERS`.
+- Left/right columns: definitions = radio buttons (single choice, shown by `title`), theorems = checkboxes. Each column is re-shuffled on every render. "בדוק תשובה" stays `disabled` until one radio **and** at least one checkbox are chosen.
+- Strict scoring: correct only if the right definition is chosen, **every** correct theorem is ticked, and **no** distractor theorem is ticked. After checking, options get `correct` / `wrong` / `revealed` (missed) classes.
+- When authoring a question, a distractor must not be arguably correct (e.g. don't use "טרפז" as a distractor for "טרפז שווה שוקיים", or "מקבילית" for "מעוין").
+- The result screen is shared with Game 1: `renderResult(el, score, total, restart)`.
+
+**Sound**: all games call `SoundManager.playCorrect()` on a correct answer and `SoundManager.playWrong()` on a wrong one (`js/utils/sound.js`; assets `public/sounds/correct.wav`, `public/sounds/wrong.mp3`).
 
 **Game text formatting**: answer text goes through `plainText()` (strip `@links@`/`*bold*`) → `Parser.parseFormulas()` (`{a/b}` fractions and `~…~` spans). `truncate()` cuts the *plain* text first and only then converts formulas, so a cut can never slice generated HTML. Inside `.game-option` / `.game2-stmt`, fractions use `color: inherit` (not the blue used on theorem pages).
 

@@ -5,7 +5,7 @@ Briefing for an AI assistant picking this project up. Read this first; `CLAUDE.m
 
 ## 1. What this is
 
-"גאומטריה — לומדים חכם": a Hebrew, RTL, single-page web app for learning geometry (middle/high school). 101 theorems in 4 categories (angles 5, triangles 40, quadrilaterals 29, circles 27), 36 definitions, ~100 hand-built SVG diagrams, definition pop-up windows, and two quiz games under "Learning" (with sounds).
+"גאומטריה — לומדים חכם": a Hebrew, RTL, single-page web app for learning geometry (middle/high school). 101 theorems in 4 categories (angles 5, triangles 40, quadrilaterals 29, circles 27), 36 definitions, ~100 hand-built SVG diagrams, definition pop-up windows, and three quiz games under "Learning" (with sounds).
 
 **Stack (a hard constraint): plain HTML + CSS + vanilla JavaScript. No framework, no bundler, no npm, no build step, no tests.** Every JS file is a classic `<script>` that defines one global `const Name = (() => {...})()` IIFE. Do not introduce modules/imports/React/TypeScript unless the owner asks.
 (We explored a thin React wrapper layer in a past session — `dangerouslySetInnerHTML` around `DIAGRAM_RENDERERS[key](cfg)` — but it was discussed only; **nothing React exists in the repo**.)
@@ -25,7 +25,7 @@ A 30-line static server (also serves `.wav/.mp3/.ogg`). Does **not** work from `
 - **Text markers** in data strings: `@id@` definition link (multi-word ids use **underscores**, e.g. `@ישרים_מקבילים@`), `*bold*`, `{a/b}` fraction, `~...~` blue inline highlight, `\n` new line. Parsed by `js/core/parser.js` (`parseText`, `stripLinks`, `parseFormulas`).
 - **Pages**: `js/pages/*.js`, each `PageXxx.render(el, ...)` writes `el.innerHTML` once then attaches listeners. No inline `onclick`, no inline `<script>`.
 - **Definition pop-up**: `Modal.open(defId)` (`js/core/modal.js`) shows title + text + the definition's diagram (if any).
-- **Games** (`js/pages/learning.js`): Game 1 = identify the theorem from its diagram; Game 2 = mark all true statements for a shape (true statements pulled live from `THEOREMS`, false ones from `game2.js`). Sounds via `SoundManager.playCorrect()/playWrong()` (`public/sounds/correct.wav`, `wrong.mp3`).
+- **Games** (`js/pages/learning.js`): Game 1 = identify the theorem from its diagram; Game 2 = mark all true statements for a shape (true statements pulled live from `THEOREMS`, false ones from `game2.js`); Game 3 = identify the definition shown (radio) and tick all its relevant theorems (checkboxes), data in `game3.js`. Sounds via `SoundManager.playCorrect()/playWrong()` (`public/sounds/correct.wav`, `wrong.mp3`).
 
 ## 4. The diagram system (the heart of the project)
 

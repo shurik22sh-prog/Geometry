@@ -28,11 +28,10 @@ const PageHome = (() => {
           <div class="card-title">כל המשפטים נכונים?</div>
           <div class="card-desc">סמן את כל המשפטים הנכונים לכל שרטוט</div>
         </div>
-        <div class="home-card coming-soon">
+        <div class="home-card learning" data-nav="/learning/3">
           <div class="card-icon">🎯</div>
-          <div class="card-title">למידה 3</div>
-          <div class="card-desc">בקרוב</div>
-          <span class="badge-soon">בפיתוח</span>
+          <div class="card-title">זהה את ההגדרה</div>
+          <div class="card-desc">זהה הגדרה לפי שרטוט ובחר את המשפטים הרלוונטיים</div>
         </div>
       </div>
     `;

@@ -47,7 +47,7 @@ const PageLearning = (() => {
     }).filter(Boolean);
   }
 
-  function renderResult(el, score, total) {
+  function renderResult(el, score, total, restart = () => startGame(el)) {
     const pct = Math.round(score / total * 100);
     const msg = pct === 100 ? '!מושלם' : pct >= 70 ? 'כל הכבוד!' : 'כדאי לתרגל עוד';
     el.innerHTML = `
@@ -64,7 +64,7 @@ const PageLearning = (() => {
     requestAnimationFrame(() => requestAnimationFrame(() => {
       el.querySelector('.game-result-fill').style.width = pct + '%';
     }));
-    el.querySelector('#game-restart').addEventListener('click', () => startGame(el));
+    el.querySelector('#game-restart').addEventListener('click', restart);
   }
 
   function renderQuestion(el, questions, idx, score) {
@@ -285,12 +285,126 @@ const PageLearning = (() => {
     renderGame2Question(el, questions, 0, totalScore);
   }
 
+  // ════════════════════════════════════════════════════════════════════════════
+  // GAME 3 — "זהה את ההגדרה" (pick the definition shown + all relevant theorems)
+  // ════════════════════════════════════════════════════════════════════════════
+
+  function getDefinitionById(id) { return DEFINITIONS[id]; }
+  function getTheoremById(id)    { return ALL_THEOREMS.find(t => t.id === id); }
+
+  // One <label> per answer. `type` is 'radio' (definition, single choice) or
+  // 'checkbox' (theorems, multiple choice); `isCorrect` is kept in data-correct for the reveal step.
+  function g3Option(type, name, id, html, isCorrect) {
+    return `
+      <label class="g3-option" data-correct="${isCorrect}">
+        <input type="${type}" name="${name}" value="${id}">
+        <span>${html}</span>
+      </label>`;
+  }
+
+  function renderGame3Question(el, questions, idx, score) {
+    const q = questions[idx];
+    const total = questions.length;
+    const def = getDefinitionById(q.targetDefinitionId);
+
+    // Diagram: same registry the definition pages and the modal use.
+    const diagramSvg = def.diagram && DIAGRAM_RENDERERS[def.diagram]
+      ? DIAGRAM_RENDERERS[def.diagram]({ color: '#cc2222' })
+      : '';
+
+    // Each column is shuffled independently on every render.
+    const defOptions = shuffle([
+      { id: q.targetDefinitionId, correct: true },
+      ...q.definitionDistractors.map(id => ({ id, correct: false })),
+    ]);
+    const thmOptions = shuffle([
+      ...q.correctTheoremIds.map(id => ({ id, correct: true })),
+      ...q.theoremDistractors.map(id => ({ id, correct: false })),
+    ]);
+
+    el.innerHTML = `
+      <div class="game-header">
+        <div class="game-progress">שאלה ${idx + 1} מתוך ${total}</div>
+        <div class="game-score">✓ ${score}</div>
+      </div>
+      <div class="game-diagram" id="game-diagram-container">${diagramSvg}</div>
+      <div class="g3-columns">
+        <div class="g3-col">
+          <div class="g3-col-title">מה מתואר בשרטוט?</div>
+          ${defOptions.map(o => g3Option('radio', 'g3-def', o.id, getDefinitionById(o.id).title, o.correct)).join('')}
+        </div>
+        <div class="g3-col">
+          <div class="g3-col-title">אילו משפטים רלוונטיים להגדרה? (אפשר לסמן כמה)</div>
+          ${thmOptions.map(o => g3Option('checkbox', 'g3-thm', o.id, cleanText(getTheoremById(o.id).text), o.correct)).join('')}
+        </div>
+      </div>
+      <div class="g3-feedback" id="g3-feedback" hidden></div>
+      <button class="game-next-btn" id="g3-check" disabled>בדוק תשובה</button>
+      <button class="game-next-btn" id="g3-next" hidden>${idx + 1 < total ? 'הבא ›' : 'לתוצאות'}</button>
+    `;
+
+    const inputs   = [...el.querySelectorAll('.g3-option input')];
+    const checkBtn = el.querySelector('#g3-check');
+    const nextBtn  = el.querySelector('#g3-next');
+
+    // The check button is enabled only once a definition AND at least one theorem are chosen.
+    function updateCheckState() {
+      const hasDef = inputs.some(i => i.type === 'radio'    && i.checked);
+      const hasThm = inputs.some(i => i.type === 'checkbox' && i.checked);
+      checkBtn.disabled = !(hasDef && hasThm);
+    }
+    inputs.forEach(i => i.addEventListener('change', updateCheckState));
+
+    checkBtn.addEventListener('click', () => {
+      const pickedDef = inputs.find(i => i.type === 'radio' && i.checked).value;
+      const pickedThm = new Set(inputs.filter(i => i.type === 'checkbox' && i.checked).map(i => i.value));
+
+      // Correct only if: right definition, every correct theorem ticked, no distractor ticked.
+      const isCorrect =
+        pickedDef === q.targetDefinitionId &&
+        q.correctTheoremIds.every(id => pickedThm.has(id)) &&
+        !q.theoremDistractors.some(id => pickedThm.has(id));
+
+      el.querySelectorAll('.g3-option').forEach(label => {
+        const input = label.querySelector('input');
+        const shouldBeChosen = label.dataset.correct === 'true';
+        if (input.checked) label.classList.add(shouldBeChosen ? 'correct' : 'wrong');
+        else if (shouldBeChosen) label.classList.add('revealed'); // missed a correct answer
+        input.disabled = true;
+      });
+
+      const feedback = el.querySelector('#g3-feedback');
+      feedback.textContent = isCorrect
+        ? 'מצוין! בחרת נכון את ההגדרה ואת כל המשפטים.'
+        : 'לא מדויק. בירוק — מה שנבחר נכון, באדום — בחירה שגויה, באפור — משהו נכון שהחמצת.';
+      feedback.className = 'g3-feedback ' + (isCorrect ? 'success' : 'fail');
+      feedback.hidden = false;
+
+      if (isCorrect) { SoundManager.playCorrect(); score++; }
+      else           { SoundManager.playWrong(); }
+
+      checkBtn.hidden = true;
+      nextBtn.hidden = false;
+    });
+
+    nextBtn.addEventListener('click', () => {
+      if (idx + 1 < total) renderGame3Question(el, questions, idx + 1, score);
+      else renderResult(el, score, total, () => startGame3(el));
+    });
+  }
+
+  function startGame3(el) {
+    renderGame3Question(el, shuffle(GAME3_QUESTIONS), 0, 0);
+  }
+
   // ── Public render ────────────────────────────────────────────────────────────
   function render(el, moduleId) {
     if (moduleId === '1') {
       startGame(el);
     } else if (moduleId === '2') {
       startGame2(el);
+    } else if (moduleId === '3') {
+      startGame3(el);
     } else {
       el.innerHTML = `
         <div class="placeholder-screen">
