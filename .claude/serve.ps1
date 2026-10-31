@@ -18,6 +18,9 @@ while ($listener.IsListening) {
             '.html' { 'text/html; charset=utf-8' }
             '.css'  { 'text/css' }
             '.js'   { 'application/javascript' }
+            '.wav'  { 'audio/wav' }
+            '.mp3'  { 'audio/mpeg' }
+            '.ogg'  { 'audio/ogg' }
             default { 'application/octet-stream' }
         }
         $bytes = [System.IO.File]::ReadAllBytes($file)

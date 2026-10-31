@@ -1,14 +1,9 @@
-// t39: similar triangles – ratio of perimeters = similarity ratio
+﻿// t39: similar triangles – ratio of perimeters = similarity ratio
 const DiagramTriangleSimilarityPerimeter = (() => {
   function drawTri(A,B,C,lColor,parts){
     parts.push(GeoRenderer.segment(Geo.segment(A,B),{color:lColor,width:2.5}));
     parts.push(GeoRenderer.segment(Geo.segment(B,C),{color:lColor,width:2.5}));
     parts.push(GeoRenderer.segment(Geo.segment(A,C),{color:lColor,width:2.5}));
-  }
-  function sideLabel(p1,p2,text,gcx,gcy,size=22){
-    const mx=(p1.x+p2.x)/2,my=(p1.y+p2.y)/2;
-    const dx=mx-gcx,dy=my-gcy,len=Math.hypot(dx,dy);
-    return GeoRenderer.label(Geo.point(mx+(dx/len)*24,my+(dy/len)*24),text,{color:'#2D5FA6',size,bold:true});
   }
   function perimFormula(fy){
     const c='#2D5FA6',f=34;
@@ -47,12 +42,12 @@ const DiagramTriangleSimilarityPerimeter = (() => {
     const parts=[];
     drawTri(A1,B1,C1,lColor,parts);
     drawTri(A2,B2,C2,lColor,parts);
-    parts.push(sideLabel(A1,B1,'a',cx1,cy1,28));
-    parts.push(sideLabel(A1,C1,'b',cx1,cy1,28));
-    parts.push(sideLabel(B1,C1,'c',cx1,cy1,28));
-    parts.push(sideLabel(A2,B2,'A',cx2,cy2,26));
-    parts.push(sideLabel(A2,C2,'B',cx2,cy2,26));
-    parts.push(sideLabel(B2,C2,'C',cx2,cy2,26));
+    parts.push(DiagramHelpers.sideLabelOut(A1,B1,'a',cx1,cy1,24,28));
+    parts.push(DiagramHelpers.sideLabelOut(A1,C1,'b',cx1,cy1,24,28));
+    parts.push(DiagramHelpers.sideLabelOut(B1,C1,'c',cx1,cy1,24,28));
+    parts.push(DiagramHelpers.sideLabelOut(A2,B2,'A',cx2,cy2,24,26));
+    parts.push(DiagramHelpers.sideLabelOut(A2,C2,'B',cx2,cy2,24,26));
+    parts.push(DiagramHelpers.sideLabelOut(B2,C2,'C',cx2,cy2,24,26));
     parts.push(GeoRenderer.label(Geo.point(265,182),'∼',{color:red,bold:true,size:68}));
     parts.push(perimFormula(370));
     return GeoRenderer.svg(width,height,parts.join('\n'),{background:'var(--surface,#f9f9f9)',rx:10});

@@ -7,27 +7,6 @@ const DiagramRectangleSummary = (() => {
     const A=Geo.point(80,75), B=Geo.point(420,75), C=Geo.point(420,245), D=Geo.point(80,245);
     const M=Geo.point((A.x+C.x)/2,(A.y+C.y)/2); // diagonals' intersection (250, 160)
 
-    function rightAngle(V,t1,t2,sq=16){
-      const d1=Geo.vecNormalize(Geo.vecFromPoints(V,t1));
-      const d2=Geo.vecNormalize(Geo.vecFromPoints(V,t2));
-      const p1={x:V.x+d1.x*sq,y:V.y+d1.y*sq};
-      const p2={x:p1.x+d2.x*sq,y:p1.y+d2.y*sq};
-      const p3={x:V.x+d2.x*sq,y:V.y+d2.y*sq};
-      return `<polyline points="${p1.x.toFixed(1)},${p1.y.toFixed(1)} ${p2.x.toFixed(1)},${p2.y.toFixed(1)} ${p3.x.toFixed(1)},${p3.y.toFixed(1)}" fill="none" stroke="${red}" stroke-width="2.5"/>`;
-    }
-
-    function chev(seg,n=1,shift=0){
-      const dx=seg.p2.x-seg.p1.x,dy=seg.p2.y-seg.p1.y,l=Math.hypot(dx,dy);
-      const ux=dx/l,uy=dy/l,nx=-uy,ny=ux,sz=8,gap=13;
-      const res=[];
-      for(let i=0;i<n;i++){
-        const off=(i-(n-1)/2)*gap;
-        const cx=(seg.p1.x+seg.p2.x)/2+ux*(shift+off),cy=(seg.p1.y+seg.p2.y)/2+uy*(shift+off);
-        res.push(`<polyline points="${(cx-ux*sz+nx*sz).toFixed(1)},${(cy-uy*sz+ny*sz).toFixed(1)} ${cx.toFixed(1)},${cy.toFixed(1)} ${(cx-ux*sz-nx*sz).toFixed(1)},${(cy-uy*sz-ny*sz).toFixed(1)}" fill="none" stroke="${orange}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>`);
-      }
-      return res.join('\n');
-    }
-
     const parts=[];
 
     // Sides
@@ -51,16 +30,16 @@ const DiagramRectangleSummary = (() => {
     parts.push(GeoRenderer.ticks(Geo.segment(M,D),{count:3,color:blue,tickLen:11,width:2}));
 
     // Parallel sides chevrons: AB||DC (1 chevron each), AD||BC (2 chevrons each)
-    parts.push(chev(Geo.segment(A,B),1, 50));
-    parts.push(chev(Geo.segment(D,C),1,-50));
-    parts.push(chev(Geo.segment(A,D),2, 35));
-    parts.push(chev(Geo.segment(B,C),2, 35));
+    parts.push(DiagramHelpers.chevQuad(Geo.segment(A,B),1, 50,8,13));
+    parts.push(DiagramHelpers.chevQuad(Geo.segment(D,C),1,-50,8,13));
+    parts.push(DiagramHelpers.chevQuad(Geo.segment(A,D),2, 35,8,13));
+    parts.push(DiagramHelpers.chevQuad(Geo.segment(B,C),2, 35,8,13));
 
     // Right angles at all 4 corners
-    parts.push(rightAngle(A,B,D,16));
-    parts.push(rightAngle(B,A,C,16));
-    parts.push(rightAngle(C,B,D,16));
-    parts.push(rightAngle(D,A,C,16));
+    parts.push(DiagramHelpers.rightAngle(A,B,D,16,red,2.5));
+    parts.push(DiagramHelpers.rightAngle(B,A,C,16,red,2.5));
+    parts.push(DiagramHelpers.rightAngle(C,B,D,16,red,2.5));
+    parts.push(DiagramHelpers.rightAngle(D,A,C,16,red,2.5));
 
     return GeoRenderer.svg(width,height,parts.join('\n'),{background:'var(--surface,#f9f9f9)',rx:10});
   }

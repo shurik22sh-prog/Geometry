@@ -1,14 +1,9 @@
-// def: משולשים דומים – similar triangles
+﻿// def: משולשים דומים – similar triangles
 const DiagramTriangleSimilarity = (() => {
   function va(V,P1,P2,r){
     const d1=Geo.vecNormalize(Geo.vecFromPoints(V,P1));
     const d2=Geo.vecNormalize(Geo.vecFromPoints(V,P2));
     return Geo.angleArc(V,Geo.point(V.x+d1.x*r,V.y+d1.y*r),Geo.point(V.x+d2.x*r,V.y+d2.y*r),r);
-  }
-  function sideLabel(p1,p2,text,gcx,gcy,size,color,push=22){
-    const mx=(p1.x+p2.x)/2, my=(p1.y+p2.y)/2;
-    const dx=mx-gcx, dy=my-gcy, len=Math.hypot(dx,dy);
-    return GeoRenderer.label(Geo.point(mx+(dx/len)*push,my+(dy/len)*push),text,{color,size,bold:true});
   }
   function drawTri(A,B,C,r1,r2,r3,red,lColor,parts){
     parts.push(GeoRenderer.segment(Geo.segment(A,B),{color:lColor,width:2.5}));
@@ -38,13 +33,13 @@ const DiagramTriangleSimilarity = (() => {
     const cx1=(A1.x+B1.x+C1.x)/3, cy1=(A1.y+B1.y+C1.y)/3;
     const cx2=(A2.x+B2.x+C2.x)/3, cy2=(A2.y+B2.y+C2.y)/3;
     // Large: side opposite A1 = B1C1 → A; opp B1 = A1C1 → B; opp C1 = A1B1 → C
-    parts.push(sideLabel(B1,C1,'A',cx1,cy1,24,blue));
-    parts.push(sideLabel(A1,C1,'B',cx1,cy1,24,blue));
-    parts.push(sideLabel(A1,B1,'C',cx1,cy1,24,blue));
+    parts.push(DiagramHelpers.sideLabelOut(B1,C1,'A',cx1,cy1,22,24));
+    parts.push(DiagramHelpers.sideLabelOut(A1,C1,'B',cx1,cy1,22,24));
+    parts.push(DiagramHelpers.sideLabelOut(A1,B1,'C',cx1,cy1,22,24));
     // Small: same correspondence, lowercase
-    parts.push(sideLabel(B2,C2,'a',cx2,cy2,20,blue));
-    parts.push(sideLabel(A2,C2,'b',cx2,cy2,20,blue,12));
-    parts.push(sideLabel(A2,B2,'c',cx2,cy2,20,blue,11));
+    parts.push(DiagramHelpers.sideLabelOut(B2,C2,'a',cx2,cy2,22,20));
+    parts.push(DiagramHelpers.sideLabelOut(A2,C2,'b',cx2,cy2,12,20));
+    parts.push(DiagramHelpers.sideLabelOut(A2,B2,'c',cx2,cy2,11,20));
 
     // Formula a/A = b/B = c/C below diagram
     const fy=348, c=blue, f=30;

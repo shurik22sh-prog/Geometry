@@ -1,4 +1,4 @@
-// c27: Circle inscribed in quadrilateral – sum of opposite sides are equal
+﻿// c27: Circle inscribed in quadrilateral – sum of opposite sides are equal
 const DiagramCircleTangentQuad = (() => {
   function render(cfg={}) {
     const width=490, height=410;

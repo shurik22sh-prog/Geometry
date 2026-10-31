@@ -1,4 +1,4 @@
-// c6: Larger central angle → longer chord (central angles + chords, no arc highlights)
+﻿// c6: Larger central angle → longer chord (central angles + chords, no arc highlights)
 const DiagramCircleC6 = (() => {
   function render(cfg={}) {
     const width=490, height=385;

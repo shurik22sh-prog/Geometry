@@ -1,4 +1,4 @@
-// t36: similar triangles – corresponding altitudes ratio = similarity ratio
+﻿// t36: similar triangles – corresponding altitudes ratio = similarity ratio
 const DiagramTriangleSimilarityAltitude = (() => {
   function drawTri(A,B,C,lColor,parts){
     parts.push(GeoRenderer.segment(Geo.segment(A,B),{color:lColor,width:2.5}));
@@ -26,16 +26,6 @@ const DiagramTriangleSimilarityAltitude = (() => {
     const dx=mx-gcx,dy=my-gcy,len=Math.hypot(dx,dy);
     return GeoRenderer.label(Geo.point(mx+(dx/len)*offset,my+(dy/len)*offset),text,{color:'#2D5FA6',size,bold:true});
   }
-  function fracFormula(l1,L1,l2,L2,fy){
-    const c='#2D5FA6',f=34;
-    return `<text x="210" y="${fy}" text-anchor="middle" font-size="${f}" font-weight="bold" fill="${c}" font-family="Assistant">${l1}</text>
-<line x1="193" y1="${fy+14}" x2="227" y2="${fy+14}" stroke="${c}" stroke-width="2"/>
-<text x="210" y="${fy+47}" text-anchor="middle" font-size="${f}" font-weight="bold" fill="${c}" font-family="Assistant">${L1}</text>
-<text x="255" y="${fy+20}" text-anchor="middle" font-size="${f}" font-weight="bold" fill="${c}" font-family="Assistant">=</text>
-<text x="300" y="${fy}" text-anchor="middle" font-size="${f}" font-weight="bold" fill="${c}" font-family="Assistant">${l2}</text>
-<line x1="283" y1="${fy+14}" x2="317" y2="${fy+14}" stroke="${c}" stroke-width="2"/>
-<text x="300" y="${fy+47}" text-anchor="middle" font-size="${f}" font-weight="bold" fill="${c}" font-family="Assistant">${L2}</text>`;
-  }
   function render(cfg={}){
     const width=530,height=375;
     const red=cfg.color??'#cc2222',lColor=cfg.lColor??'#1a1a1a';
@@ -61,7 +51,7 @@ const DiagramTriangleSimilarityAltitude = (() => {
     // similarity symbol
     parts.push(GeoRenderer.label(Geo.point(265,182),'∼',{color:red,bold:true,size:68}));
     // formula below
-    parts.push(fracFormula('a','A','h','H',320));
+    parts.push(DiagramHelpers.fracFormula('a','A','h','H',320));
     return GeoRenderer.svg(width,height,parts.join('\n'),{background:'var(--surface,#f9f9f9)',rx:10});
   }
   return {render};

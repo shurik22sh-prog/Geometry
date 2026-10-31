@@ -9,18 +9,12 @@ const DiagramTrapezoidIsosceles = (() => {
       const d1=vn({x:p1.x-V.x,y:p1.y-V.y}),d2=vn({x:p2.x-V.x,y:p2.y-V.y});
       return Geo.angleArc(V,Geo.point(V.x+d1.x*r,V.y+d1.y*r),Geo.point(V.x+d2.x*r,V.y+d2.y*r),r);
     }
-    function chev(seg){
-      const dx=seg.p2.x-seg.p1.x,dy=seg.p2.y-seg.p1.y,l=Math.hypot(dx,dy);
-      const ux=dx/l,uy=dy/l,nx=-uy,ny=ux,sz=11;
-      const cx=(seg.p1.x+seg.p2.x)/2,cy=(seg.p1.y+seg.p2.y)/2;
-      return `<polyline points="${(cx-ux*sz+nx*sz).toFixed(1)},${(cy-uy*sz+ny*sz).toFixed(1)} ${cx.toFixed(1)},${cy.toFixed(1)} ${(cx-ux*sz-nx*sz).toFixed(1)},${(cy-uy*sz-ny*sz).toFixed(1)}" fill="none" stroke="${orange}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>`;
-    }
     const R=28, parts=[];
     [Geo.segment(TL,TR),Geo.segment(TR,BR),Geo.segment(BR,BL),Geo.segment(BL,TL)].forEach(s=>
       parts.push(GeoRenderer.segment(s,{color:black,width:2.5})));
     // Parallel marks on both bases
-    parts.push(chev(Geo.segment(TL,TR)));
-    parts.push(chev(Geo.segment(BL,BR)));
+    parts.push(DiagramHelpers.chevQuad(Geo.segment(TL,TR),1,0,11));
+    parts.push(DiagramHelpers.chevQuad(Geo.segment(BL,BR),1,0,11));
     // Equal bottom base angles (1 arc each)
     parts.push(GeoRenderer.angleArc(mkArc(BL,BR,TL,R),{color:red,strokeOnly:true,strokeWidth:2}));
     parts.push(GeoRenderer.angleArc(mkArc(BR,BL,TR,R),{color:red,strokeOnly:true,strokeWidth:2}));

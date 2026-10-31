@@ -14,7 +14,6 @@
   <link rel="stylesheet" href="css/pages/learning.css">
 </head>
 <body>
-
 <div class="bg-canvas" aria-hidden="true">
   <div class="blob blob-1"></div>
   <div class="blob blob-2"></div>
@@ -40,6 +39,7 @@
     <button class="modal-close" id="modal-close">✕</button>
     <div class="modal-title" id="modal-title"></div>
     <div class="modal-body" id="modal-body"></div>
+    <div class="modal-diagram" id="modal-diagram" hidden></div>
     <div class="modal-footer">
       <button class="modal-full-def" id="modal-full-def">לדף ההגדרה המלאה ←</button>
     </div>
@@ -55,13 +55,15 @@
 <!-- Geometry engine -->
 <script src="js/geometry/engine.js"></script>
 <script src="js/geometry/renderer.js"></script>
+<script src="js/geometry/helpers.js"></script>
 
 <!-- Template system (must load before templates self-register) -->
 <script src="js/geometry/template-registry.js"></script>
 <script src="js/geometry/scene-renderer.js"></script>
 <script src="js/geometry/templates/parallel-transversal.js"></script>
 
-<!-- Legacy diagram files (migrated one-by-one to templates) -->
+<!-- Legacy diagram files (migrated one-by-one to templates); the 17 files using
+     DiagramHelpers.rightAngle() require js/geometry/helpers.js loaded above -->
 <script src="js/geometry/diagrams/parallel-transversal.js"></script>
 <script src="js/geometry/diagrams/supplementary-angles.js"></script>
 <script src="js/geometry/diagrams/vertical-angles.js"></script>
@@ -204,6 +206,9 @@
 <script src="js/core/router.js"></script>
 <script src="js/core/modal.js"></script>
 
+<!-- Utils -->
+<script src="js/utils/sound.js"></script>
+
 <!-- Pages -->
 <script src="js/pages/home.js"></script>
 <script src="js/pages/theorems-menu.js"></script>
@@ -217,6 +222,7 @@
 
 <!-- App init -->
 <script src="js/main.js"></script>
+
 
 </body>
 </html>

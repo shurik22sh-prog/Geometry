@@ -1,4 +1,4 @@
-// q1: Sum of angles in a quadrilateral = 360°
+﻿// q1: Sum of angles in a quadrilateral = 360°
 const DiagramQuadAngleSum = (() => {
   function render(cfg={}) {
     const width=490, height=345;
@@ -19,7 +19,7 @@ const DiagramQuadAngleSum = (() => {
     parts.push(GeoRenderer.label(GeoRenderer.arcLabelPoint(arcB,-R*0.5),'β',{color:red,size:22,bold:true}));
     parts.push(GeoRenderer.label(GeoRenderer.arcLabelPoint(arcC,-R*0.5),'γ',{color:red,size:22,bold:true,dy:-8}));
     parts.push(GeoRenderer.label(GeoRenderer.arcLabelPoint(arcD,-R*0.5),'δ',{color:red,size:22,bold:true}));
-    parts.push(`<text x="245" y="${height-28}" text-anchor="middle" font-family="Assistant,Arial,sans-serif" font-weight="bold" font-size="28" fill="${red}">α + β + γ + δ = 360°</text>`);
+    parts.push(`<text x="245" y="${height-28}" text-anchor="middle" font-family="Assistant,sans-serif" font-weight="bold" font-size="28" fill="${red}">α + β + γ + δ = 360°</text>`);
     return GeoRenderer.svg(width,height,parts.join('\n'),{background:'var(--surface,#f9f9f9)',rx:10});
   }
   return {render};

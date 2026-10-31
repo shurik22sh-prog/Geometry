@@ -7,9 +7,9 @@ const THEOREMS = {
     items: [
       { id: "a1", text: "זוויות צמודות משלימות זו את זו ל-180 מעלות.", diagram: 'supplementary-angles' },
       { id: "a2", text: "זוויות קודקודיות שוות זו לזו.", diagram: 'vertical-angles' },
-      { id: "a3", text: "זוויות מתאימות בין @ישרים מקבילים@ שוות זו לזו.\nוההפך: אם זוויות מתאימות בין ישרים שוות, אז הישרים מקבילים.", template: 'parallel-transversal', config: { highlight: 'corresponding_LR', angleDeg: 55, showL1Label: false, showParallelMarks: true } },
-      { id: "a4", text: "זוויות מתחלפות בין @ישרים מקבילים@ שוות זו לזו.\nוההפך: אם זוויות מתחלפות בין ישרים שוות, אז הישרים מקבילים.", diagram: 'parallel-transversal' },
-      { id: "a5", text: "זוויות חד-צדדיות בין @ישרים מקבילים@ משלימות ל-180 מעלות.\nוההפך: אם זוויות חד-צדדיות בין ישרים משלימות ל-180 מעלות, אז הישרים מקבילים.", diagram: 'co-interior-angles' }
+      { id: "a3", text: "זוויות מתאימות בין @ישרים_מקבילים@ שוות זו לזו.\nוההפך: אם זוויות מתאימות בין ישרים שוות, אז הישרים מקבילים.", template: 'parallel-transversal', config: { highlight: 'corresponding_LR', angleDeg: 55, showL1Label: false, showParallelMarks: true } },
+      { id: "a4", text: "זוויות מתחלפות בין @ישרים_מקבילים@ שוות זו לזו.\nוההפך: אם זוויות מתחלפות בין ישרים שוות, אז הישרים מקבילים.", diagram: 'parallel-transversal' },
+      { id: "a5", text: "זוויות חד-צדדיות בין @ישרים_מקבילים@ משלימות ל-180 מעלות.\nוההפך: אם זוויות חד-צדדיות בין ישרים משלימות ל-180 מעלות, אז הישרים מקבילים.", diagram: 'co-interior-angles' }
     ]
   },
   triangles: {

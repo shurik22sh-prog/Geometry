@@ -10,13 +10,6 @@ const DiagramKiteMainDiagonal = (() => {
       const d1=vn({x:p1.x-V.x,y:p1.y-V.y}),d2=vn({x:p2.x-V.x,y:p2.y-V.y});
       return Geo.angleArc(V,Geo.point(V.x+d1.x*r,V.y+d1.y*r),Geo.point(V.x+d2.x*r,V.y+d2.y*r),r);
     }
-    function rightAngle(V,t1,t2,sq=14){
-      const d1=vn({x:t1.x-V.x,y:t1.y-V.y}),d2=vn({x:t2.x-V.x,y:t2.y-V.y});
-      const p1={x:V.x+d1.x*sq,y:V.y+d1.y*sq};
-      const p2={x:p1.x+d2.x*sq,y:p1.y+d2.y*sq};
-      const p3={x:V.x+d2.x*sq,y:V.y+d2.y*sq};
-      return `<polyline points="${p1.x.toFixed(1)},${p1.y.toFixed(1)} ${p2.x.toFixed(1)},${p2.y.toFixed(1)} ${p3.x.toFixed(1)},${p3.y.toFixed(1)}" fill="none" stroke="${red}" stroke-width="2.5"/>`;
-    }
     const parts=[];
     [Geo.segment(T,R),Geo.segment(R,B),Geo.segment(B,L),Geo.segment(L,T)].forEach(s=>
       parts.push(GeoRenderer.segment(s,{color:black,width:2.5})));
@@ -37,7 +30,7 @@ const DiagramKiteMainDiagonal = (() => {
     parts.push(GeoRenderer.ticks(Geo.segment(L,O),{count:1,color:'#2D5FA6',tickLen:18,width:3}));
     parts.push(GeoRenderer.ticks(Geo.segment(O,R),{count:1,color:'#2D5FA6',tickLen:18,width:3}));
     // Perpendicular mark at O
-    parts.push(rightAngle(O,T,R,16));
+    parts.push(DiagramHelpers.rightAngle(O,T,R,16,red,2.5));
     return GeoRenderer.svg(width,height,parts.join('\n'),{background:'var(--surface,#f9f9f9)',rx:10});
   }
   return {render};

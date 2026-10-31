@@ -1,16 +1,9 @@
-// def: טרפז – trapezoid definition with two sub-examples
+﻿// def: טרפז – trapezoid definition with two sub-examples
 const DiagramTrapezoidDefinition = (() => {
   function render(cfg={}) {
     const width=490, height=530;
     const black='#1a1a1a', orange='#FF8C00', green='#16a34a', red='#cc2222', blue='#2D5FA6';
 
-    // chevron shifted along the segment: shift<0 → toward left endpoint
-    function chev(seg, sz=13, shift=0) {
-      const dx=seg.p2.x-seg.p1.x, dy=seg.p2.y-seg.p1.y, l=Math.hypot(dx,dy);
-      const ux=dx/l, uy=dy/l, nx=-uy, ny=ux;
-      const cx=(seg.p1.x+seg.p2.x)/2 + ux*shift, cy=(seg.p1.y+seg.p2.y)/2 + uy*shift;
-      return `<polyline points="${(cx-ux*sz+nx*sz).toFixed(1)},${(cy-uy*sz+ny*sz).toFixed(1)} ${cx.toFixed(1)},${cy.toFixed(1)} ${(cx-ux*sz-nx*sz).toFixed(1)},${(cy-uy*sz-ny*sz).toFixed(1)}" fill="none" stroke="${orange}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>`;
-    }
     function ra(Vx, Vy, d1x, d1y, d2x, d2y, sq=14) {
       const p1x=(Vx+d1x*sq).toFixed(1), p1y=(Vy+d1y*sq).toFixed(1);
       const p2x=(Vx+d1x*sq+d2x*sq).toFixed(1), p2y=(Vy+d1y*sq+d2y*sq).toFixed(1);
@@ -31,8 +24,8 @@ const DiagramTrapezoidDefinition = (() => {
     [Geo.segment(TL,TR),Geo.segment(TR,BR),Geo.segment(BR,BL),Geo.segment(BL,TL)].forEach(s=>
       parts.push(GeoRenderer.segment(s,{color:black,width:2.5})));
     // Chevrons shifted left along each base
-    parts.push(chev(Geo.segment(TL,TR), 13, -28));
-    parts.push(chev(Geo.segment(BL,BR), 13, -65));
+    parts.push(DiagramHelpers.chevQuad(Geo.segment(TL,TR),1,-28,13));
+    parts.push(DiagramHelpers.chevQuad(Geo.segment(BL,BR),1,-65,13));
 
     // "בסיס" on both bases (size 20)
     parts.push(GeoRenderer.label(Geo.point(215,62),'בסיס',{size:20,bold:true,color:green}));
@@ -57,8 +50,8 @@ const DiagramTrapezoidDefinition = (() => {
     [Geo.segment(rTL,rTR),Geo.segment(rTR,rBR),Geo.segment(rBR,rBL),Geo.segment(rBL,rTL)].forEach(s=>
       parts.push(GeoRenderer.segment(s,{color:black,width:2})));
     // Chevrons centered
-    parts.push(chev(Geo.segment(rTL,rTR), 10));
-    parts.push(chev(Geo.segment(rBL,rBR), 10));
+    parts.push(DiagramHelpers.chevQuad(Geo.segment(rTL,rTR),1,0,10));
+    parts.push(DiagramHelpers.chevQuad(Geo.segment(rBL,rBR),1,0,10));
     // Right angles at TL and BL
     parts.push(ra(rTL.x,rTL.y, 1,0, 0,1, 13));
     parts.push(ra(rBL.x,rBL.y, 1,0, 0,-1, 13));
@@ -71,8 +64,8 @@ const DiagramTrapezoidDefinition = (() => {
     [Geo.segment(iTL,iTR),Geo.segment(iTR,iBR),Geo.segment(iBR,iBL),Geo.segment(iBL,iTL)].forEach(s=>
       parts.push(GeoRenderer.segment(s,{color:black,width:2})));
     // Chevrons centered
-    parts.push(chev(Geo.segment(iTL,iTR), 10));
-    parts.push(chev(Geo.segment(iBL,iBR), 10));
+    parts.push(DiagramHelpers.chevQuad(Geo.segment(iTL,iTR),1,0,10));
+    parts.push(DiagramHelpers.chevQuad(Geo.segment(iBL,iBR),1,0,10));
     // Equal legs tick marks
     parts.push(GeoRenderer.ticks(Geo.segment(iBL,iTL),{count:1,color:blue,tickLen:14,width:2.5}));
     parts.push(GeoRenderer.ticks(Geo.segment(iBR,iTR),{count:1,color:blue,tickLen:14,width:2.5}));

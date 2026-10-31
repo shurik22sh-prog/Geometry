@@ -14,18 +14,6 @@ const DiagramParallelogramSummary = (() => {
       return Geo.angleArc(V,Geo.point(V.x+d1.x*r,V.y+d1.y*r),Geo.point(V.x+d2.x*r,V.y+d2.y*r),r);
     }
 
-    function chev(seg, n=1, shift=0){
-      const dx=seg.p2.x-seg.p1.x, dy=seg.p2.y-seg.p1.y, l=Math.hypot(dx,dy);
-      const ux=dx/l, uy=dy/l, nx=-uy, ny=ux, sz=8, gap=13;
-      const res=[];
-      for(let i=0;i<n;i++){
-        const off=(i-(n-1)/2)*gap;
-        const cx=(seg.p1.x+seg.p2.x)/2+ux*(shift+off), cy=(seg.p1.y+seg.p2.y)/2+uy*(shift+off);
-        res.push(`<polyline points="${(cx-ux*sz+nx*sz).toFixed(1)},${(cy-uy*sz+ny*sz).toFixed(1)} ${cx.toFixed(1)},${cy.toFixed(1)} ${(cx-ux*sz-nx*sz).toFixed(1)},${(cy-uy*sz-ny*sz).toFixed(1)}" fill="none" stroke="${orange}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>`);
-      }
-      return res.join('\n');
-    }
-
     const parts=[];
 
     // Sides
@@ -49,10 +37,10 @@ const DiagramParallelogramSummary = (() => {
     parts.push(GeoRenderer.ticks(Geo.segment(E,D),{count:4,color:blue,tickLen:11,width:2}));
 
     // Chevrons shifted away from midpoints to avoid overlap with tick marks
-    parts.push(chev(Geo.segment(A,B),1, 55));
-    parts.push(chev(Geo.segment(D,C),1,-55));
-    parts.push(chev(Geo.segment(A,D),2, 35));
-    parts.push(chev(Geo.segment(B,C),2, 35));
+    parts.push(DiagramHelpers.chevQuad(Geo.segment(A,B),1, 55,8,13));
+    parts.push(DiagramHelpers.chevQuad(Geo.segment(D,C),1,-55,8,13));
+    parts.push(DiagramHelpers.chevQuad(Geo.segment(A,D),2, 35,8,13));
+    parts.push(DiagramHelpers.chevQuad(Geo.segment(B,C),2, 35,8,13));
 
     // 4 pairs of alternate angles — each pair gets a distinct arc count (1, 2, 3, 4)
     // because all 4 angle sizes are different in a general parallelogram

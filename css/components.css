@@ -1,4 +1,4 @@
-/* css/components.css – modal, search, badges, def-link, section headers */
+﻿/* css/components.css – modal, search, badges, def-link, section headers */
 
 /* ===== MULTI-LINE THEOREM TEXT ===== */
 .text-line { display: block; margin-top: 0.35em; }
@@ -150,6 +150,9 @@
 
 .modal-body { font-size: 1rem; line-height: 1.75; color: var(--text-secondary); }
 .modal-body strong { color: var(--text-primary); font-weight: 700; }
+
+.modal-diagram { margin: 16px auto 0; max-width: 260px; }
+.modal-diagram svg { width: 100%; height: auto; border-radius: 10px; display: block; }
 
 .modal-footer {
   margin-top: 18px;

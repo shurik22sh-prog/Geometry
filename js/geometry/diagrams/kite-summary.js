@@ -13,15 +13,6 @@ const DiagramKiteSummary = (() => {
       return Geo.angleArc(V,Geo.point(V.x+d1.x*r,V.y+d1.y*r),Geo.point(V.x+d2.x*r,V.y+d2.y*r),r);
     }
 
-    function rightAngle(V,t1,t2,sq=16){
-      const d1=Geo.vecNormalize(Geo.vecFromPoints(V,t1));
-      const d2=Geo.vecNormalize(Geo.vecFromPoints(V,t2));
-      const p1={x:V.x+d1.x*sq,y:V.y+d1.y*sq};
-      const p2={x:p1.x+d2.x*sq,y:p1.y+d2.y*sq};
-      const p3={x:V.x+d2.x*sq,y:V.y+d2.y*sq};
-      return `<polyline points="${p1.x.toFixed(1)},${p1.y.toFixed(1)} ${p2.x.toFixed(1)},${p2.y.toFixed(1)} ${p3.x.toFixed(1)},${p3.y.toFixed(1)}" fill="none" stroke="${red}" stroke-width="2.5"/>`;
-    }
-
     const parts=[];
 
     // Sides
@@ -43,7 +34,7 @@ const DiagramKiteSummary = (() => {
     parts.push(GeoRenderer.ticks(Geo.segment(M,R),{count:3,color:blue,tickLen:11,width:2}));
 
     // Right angle at M (main diagonal ⊥ secondary diagonal)
-    parts.push(rightAngle(M,T,R,14));
+    parts.push(DiagramHelpers.rightAngle(M,T,R,14,red,2.5));
 
     // Base angles of top isosceles triangle TLR: ∠TLR = ∠TRL (1 arc)
     parts.push(GeoRenderer.angleArc(va(L,T,R,30),{color:red,strokeOnly:true,strokeWidth:2}));

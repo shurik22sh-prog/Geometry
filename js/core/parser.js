@@ -31,11 +31,20 @@ const Parser = (() => {
     return null;
   }
 
-  function parseText(text) {
+  // {num/den} → fraction markup, ~text~ → blue inline-highlight span. Split out from
+  // parseText so callers that need formula formatting but not the rest of parseText's
+  // behavior (links, bold, line-splitting) — e.g. the learning games — can reuse the
+  // exact same conversion instead of duplicating the regex.
+  function parseFormulas(text) {
     text = text.replace(/\{([^/}]+)\/([^}]+)\}/g, (_, num, den) =>
       `<span class="frac"><span class="frac-num">${num}</span><span class="frac-den">${den}</span></span>`);
-    text = text.replace(/\*([^*]+)\*/g, '<strong>$1</strong>');
     text = text.replace(/~([^~]+)~/g, '<span class="frac-inline">$1</span>');
+    return text;
+  }
+
+  function parseText(text) {
+    text = parseFormulas(text);
+    text = text.replace(/\*([^*]+)\*/g, '<strong>$1</strong>');
     // ה definite article immediately before a link — include it inside the link
     text = text.replace(/(^|[^א-ת])(ה)@([^@]+)@/g, (_, before, ha, word) => {
       const defId = findDefinitionId(word);
@@ -64,5 +73,5 @@ const Parser = (() => {
     return text.replace(/@([^@]+)@/g, '$1').replace(/\*([^*]+)\*/g, '$1');
   }
 
-  return { parseText, stripLinks, findDefinitionId };
+  return { parseText, stripLinks, findDefinitionId, parseFormulas };
 })();

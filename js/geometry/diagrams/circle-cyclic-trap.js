@@ -13,14 +13,8 @@ const DiagramCircleCyclicTrap = (() => {
     parts.push(GeoRenderer.segment(Geo.segment(B,C),{color:black,width:2.5}));
     parts.push(GeoRenderer.segment(Geo.segment(C,D),{color:black,width:2.5}));
     parts.push(GeoRenderer.segment(Geo.segment(D,A),{color:black,width:2.5}));
-    function chev(seg){
-      const dx=seg.p2.x-seg.p1.x,dy=seg.p2.y-seg.p1.y,l=Math.hypot(dx,dy);
-      const ux=dx/l,uy=dy/l,nx=-uy,ny=ux,sz=8;
-      const pcx=(seg.p1.x+seg.p2.x)/2,pcy=(seg.p1.y+seg.p2.y)/2;
-      return `<polyline points="${(pcx-ux*sz+nx*sz).toFixed(1)},${(pcy-uy*sz+ny*sz).toFixed(1)} ${pcx.toFixed(1)},${pcy.toFixed(1)} ${(pcx-ux*sz-nx*sz).toFixed(1)},${(pcy-uy*sz-ny*sz).toFixed(1)}" fill="none" stroke="${orange}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>`;
-    }
-    parts.push(chev(Geo.segment(A,B)));
-    parts.push(chev(Geo.segment(D,C)));
+    parts.push(DiagramHelpers.chevQuad(Geo.segment(A,B),1,0,8));
+    parts.push(DiagramHelpers.chevQuad(Geo.segment(D,C),1,0,8));
     parts.push(GeoRenderer.ticks(Geo.segment(A,D),{count:1,color:'#2D5FA6',tickLen:18,width:3}));
     parts.push(GeoRenderer.ticks(Geo.segment(B,C),{count:1,color:'#2D5FA6',tickLen:18,width:3}));
     // Bottom base angles equal (1 arc each)

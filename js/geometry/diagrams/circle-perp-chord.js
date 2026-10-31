@@ -7,13 +7,6 @@ const DiagramCirclePerpChord = (() => {
     const O=Geo.point(cx,cy);
     function ptOn(deg){const a=deg*Math.PI/180;return Geo.point(cx+R*Math.cos(a),cy+R*Math.sin(a));}
     function vn(v){const l=Math.hypot(v.x,v.y);return{x:v.x/l,y:v.y/l};}
-    function rightAngle(V,t1,t2,sq=14){
-      const d1=vn({x:t1.x-V.x,y:t1.y-V.y}),d2=vn({x:t2.x-V.x,y:t2.y-V.y});
-      const p1={x:V.x+d1.x*sq,y:V.y+d1.y*sq};
-      const p2={x:p1.x+d2.x*sq,y:p1.y+d2.y*sq};
-      const p3={x:V.x+d2.x*sq,y:V.y+d2.y*sq};
-      return `<polyline points="${p1.x.toFixed(1)},${p1.y.toFixed(1)} ${p2.x.toFixed(1)},${p2.y.toFixed(1)} ${p3.x.toFixed(1)},${p3.y.toFixed(1)}" fill="none" stroke="${red}" stroke-width="2"/>`;
-    }
     // Chord A(10°)→B(150°): nicely angled chord
     const A=ptOn(25), B=ptOn(125);
     const M=Geo.point((A.x+B.x)/2,(A.y+B.y)/2); // midpoint
@@ -22,7 +15,7 @@ const DiagramCirclePerpChord = (() => {
     parts.push(GeoRenderer.segment(Geo.segment(A,B),{color:black,width:2.5}));
     // Perpendicular from O to M
     parts.push(GeoRenderer.segment(Geo.segment(O,M),{color:black,width:2}));
-    parts.push(rightAngle(M,O,A,14));
+    parts.push(DiagramHelpers.rightAngle(M,O,A,14,red,2));
     // Equal halves
     parts.push(GeoRenderer.ticks(Geo.segment(A,M),{count:1,color:blue,tickLen:16,width:3}));
     parts.push(GeoRenderer.ticks(Geo.segment(M,B),{count:1,color:blue,tickLen:16,width:3}));

@@ -1,4 +1,4 @@
-// t5: larger side → larger opposite angle (obtuse triangle)
+﻿// t5: larger side → larger opposite angle (obtuse triangle)
 const DiagramTriangleLargerAngleSide = (() => {
   function render(cfg = {}) {
     const width=460, height=495;

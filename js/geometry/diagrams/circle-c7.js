@@ -1,4 +1,4 @@
-// c7: Larger central angle → longer arc (central angles + arc highlights, no chords)
+﻿// c7: Larger central angle → longer arc (central angles + arc highlights, no chords)
 const DiagramCircleC7 = (() => {
   function render(cfg={}) {
     const width=490, height=385;

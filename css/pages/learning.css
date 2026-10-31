@@ -1,4 +1,4 @@
-/* css/pages/learning.css */
+﻿/* css/pages/learning.css */
 
 /* ===== PLACEHOLDER (modules 2, 3) ===== */
 .placeholder-screen {
@@ -89,6 +89,13 @@
   box-shadow: var(--shadow);
 }
 .game-option:disabled { cursor: default; }
+
+/* Fractions inside game answers match the button's own text color (not the blue used
+   on the theorem detail page) — including when the button turns green/red on answer. */
+.game-option .frac,
+.game-option .frac-inline {
+  color: inherit;
+}
 
 .game-option.correct {
   background: var(--state-correct-bg);
@@ -227,6 +234,13 @@
 }
 .game2-stmt:active:not(:disabled):not(.correct):not(.wrong) {
   transform: scale(0.97);
+}
+
+/* Fractions inside game answers match the button's own text color (not the blue used
+   on the theorem detail page) — including when the button turns green/red/gray on answer. */
+.game2-stmt .frac,
+.game2-stmt .frac-inline {
+  color: inherit;
 }
 .game2-stmt:disabled { cursor: default; }
 .game2-stmt.correct {

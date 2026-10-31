@@ -29,13 +29,8 @@ const DiagramTriangle306090 = (() => {
     parts.push(GeoRenderer.label(GeoRenderer.arcLabelPoint(arcB,-arcRB*0.5),'30°',{color:red,bold:true,size:19,dx:-18,dy:-5}));
     // side labels: AC (shorter leg, opposite 30°) = a; AB (hypotenuse) = 2a
     const gcx=(A.x+B.x+C.x)/3, gcy=(A.y+B.y+C.y)/3;
-    function sideLabel(p1,p2,text,size=26,offset=26){
-      const mx=(p1.x+p2.x)/2, my=(p1.y+p2.y)/2;
-      const dx=mx-gcx, dy=my-gcy, len=Math.hypot(dx,dy);
-      return GeoRenderer.label(Geo.point(mx+(dx/len)*offset, my+(dy/len)*offset), text, {color:blue,size,bold:true});
-    }
-    parts.push(sideLabel(A,C,'a',26,16));
-    parts.push(sideLabel(A,B,'2a'));
+    parts.push(DiagramHelpers.sideLabelOut(A,C,'a',gcx,gcy,16,26));
+    parts.push(DiagramHelpers.sideLabelOut(A,B,'2a',gcx,gcy,26,26));
     return GeoRenderer.svg(width,height,parts.join('\n'),{background:'var(--surface,#f9f9f9)',rx:10});
   }
   return {render};

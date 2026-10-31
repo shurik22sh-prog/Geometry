@@ -2,26 +2,6 @@
 
 const PageLearning = (() => {
 
-  // ── Sound ────────────────────────────────────────────────────────────────────
-  const Sound = (() => {
-    function tone(freq, dur, type = 'sine', vol = 0.18) {
-      try {
-        const ctx = new (window.AudioContext || window.webkitAudioContext)();
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.connect(gain); gain.connect(ctx.destination);
-        osc.type = type; osc.frequency.value = freq;
-        gain.gain.setValueAtTime(vol, ctx.currentTime);
-        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + dur);
-        osc.start(); osc.stop(ctx.currentTime + dur);
-      } catch (e) {}
-    }
-    function success()  { tone(660, 0.12); setTimeout(() => tone(880, 0.22), 110); }
-    function correct()  { tone(660, 0.10); }
-    function failure()  { tone(210, 0.32, 'square', 0.12); }
-    return { success, correct, failure };
-  })();
-
   // ── Shared helpers ───────────────────────────────────────────────────────────
   function shuffle(arr) {
     const a = [...arr];
@@ -32,13 +12,23 @@ const PageLearning = (() => {
     return a;
   }
 
-  function cleanText(text) {
+  // Links/underscores stripped, no HTML yet — safe to measure/cut by character length.
+  function plainText(text) {
     return Parser.stripLinks(text).replace(/_/g, ' ');
   }
 
+  // Formula formatting ({a/b}, ~text~) applied on top of plainText, matching how the
+  // same markers render in the full theorem sentence (Parser.parseText).
+  function cleanText(text) {
+    return Parser.parseFormulas(plainText(text));
+  }
+
+  // Truncates the plain text first, then converts formulas — so a cut can never land
+  // in the middle of generated HTML (e.g. slicing a <span class="frac"> tag in half).
   function truncate(text, max = 110) {
-    const t = cleanText(text);
-    return t.length > max ? t.substring(0, max) + '…' : t;
+    const t = plainText(text);
+    const cut = t.length > max ? t.substring(0, max) + '…' : t;
+    return Parser.parseFormulas(cut);
   }
 
   // ════════════════════════════════════════════════════════════════════════════
@@ -108,10 +98,15 @@ const PageLearning = (() => {
       btn.addEventListener('click', () => {
         if (answered) return;
         answered = true;
+        console.log('answer clicked');
         const isCorrect = btn.dataset.correct === 'true';
         btn.classList.add(isCorrect ? 'correct' : 'wrong');
-        if (isCorrect) { Sound.success(); score++; }
-        else Sound.failure();
+        if (isCorrect) {
+          SoundManager.playCorrect();
+          score++;
+        } else {
+          SoundManager.playWrong();
+        }
         el.querySelectorAll('.game-option').forEach(b => { b.disabled = true; });
         setTimeout(() => { el.querySelector('#game-next').style.visibility = 'visible'; }, 500);
       });
@@ -241,21 +236,21 @@ const PageLearning = (() => {
       btn.addEventListener('click', () => {
         if (btn.classList.contains('correct') || btn.classList.contains('wrong')) return;
         const isCorrect = btn.dataset.correct === 'true';
+        console.log('answer clicked');
         if (isCorrect) {
           btn.classList.add('correct');
           btn.disabled = true;
           foundCorrect++;
           totalScore.found++;
-          Sound.correct();
+          SoundManager.playCorrect();
           updateCounter();
           if (foundCorrect === needed) {
-            Sound.success();
             setTimeout(showNext, 300);
           }
         } else {
           btn.classList.add('wrong');
           btn.disabled = true;
-          Sound.failure();
+          SoundManager.playWrong();
         }
       });
     });

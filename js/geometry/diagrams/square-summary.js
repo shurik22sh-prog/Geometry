@@ -21,15 +21,6 @@ const DiagramSquareSummary = (() => {
       const t = tLen / 2;
       return `<line x1="${(ax - ux*t).toFixed(1)}" y1="${(ay - uy*t).toFixed(1)}" x2="${(ax + ux*t).toFixed(1)}" y2="${(ay + uy*t).toFixed(1)}" stroke="${red}" stroke-width="2" stroke-linecap="round"/>`;
     }
-    function rightAngle(V, t1, t2, sq) {
-      const d1 = vn({ x: t1.x - V.x, y: t1.y - V.y });
-      const d2 = vn({ x: t2.x - V.x, y: t2.y - V.y });
-      const p1 = { x: V.x + d1.x * sq, y: V.y + d1.y * sq };
-      const p2 = { x: p1.x + d2.x * sq, y: p1.y + d2.y * sq };
-      const p3 = { x: V.x + d2.x * sq, y: V.y + d2.y * sq };
-      return `<polyline points="${p1.x.toFixed(1)},${p1.y.toFixed(1)} ${p2.x.toFixed(1)},${p2.y.toFixed(1)} ${p3.x.toFixed(1)},${p3.y.toFixed(1)}" fill="none" stroke="${red}" stroke-width="2.5"/>`;
-    }
-
     const parts = [];
 
     // Sides
@@ -52,13 +43,13 @@ const DiagramSquareSummary = (() => {
     );
 
     // Right angle at E (diagonals perpendicular)
-    parts.push(rightAngle(E, A, B, 18));
+    parts.push(DiagramHelpers.rightAngle(E, A, B, 18, red, 2.5));
 
     // Right angles at all 4 corners
-    parts.push(rightAngle(A, B, D, 14));
-    parts.push(rightAngle(B, A, C, 14));
-    parts.push(rightAngle(C, B, D, 14));
-    parts.push(rightAngle(D, A, C, 14));
+    parts.push(DiagramHelpers.rightAngle(A, B, D, 14, red, 2.5));
+    parts.push(DiagramHelpers.rightAngle(B, A, C, 14, red, 2.5));
+    parts.push(DiagramHelpers.rightAngle(C, B, D, 14, red, 2.5));
+    parts.push(DiagramHelpers.rightAngle(D, A, C, 14, red, 2.5));
 
     // Angle bisection arcs at all 4 vertices (all equal 90° → 1 arc each side)
     const ao = { color: red, strokeOnly: true, strokeWidth: 2 };

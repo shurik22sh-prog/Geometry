@@ -31,16 +31,12 @@ const DiagramCoInteriorAngles = (() => {
     );
 
     const pad = 48;
-    function chev(mx, my) {
-      const sz=8, c='#FF8C00', w=2.5;
-      return `<polyline points="${(mx-sz).toFixed(1)},${(my-sz).toFixed(1)} ${mx.toFixed(1)},${my.toFixed(1)} ${(mx-sz).toFixed(1)},${(my+sz).toFixed(1)}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round"/>`;
-    }
 
     const parts = [];
     parts.push(GeoRenderer.segment(L1seg, { color: lColor, width: 2.5 }));
     parts.push(GeoRenderer.segment(L2seg, { color: lColor, width: 2.5 }));
-    parts.push(chev((P1.x + width - pad) / 2, P1.y));
-    parts.push(chev((P2.x + width - pad) / 2, P2.y));
+    parts.push(DiagramHelpers.chevHorizontal((P1.x + width - pad) / 2, P1.y));
+    parts.push(DiagramHelpers.chevHorizontal((P2.x + width - pad) / 2, P2.y));
     parts.push(GeoRenderer.segment(Tseg, { color: '#555', width: 2 }));
     parts.push(GeoRenderer.angleArc(arc1, { color, strokeOnly: true, strokeWidth: 2 }));
     parts.push(GeoRenderer.angleArc(arc2, { color, strokeOnly: true, strokeWidth: 2 }));

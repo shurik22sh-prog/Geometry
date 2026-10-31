@@ -9,17 +9,6 @@ const DiagramRhombusDiagBisects = (() => {
       const d1=vn({x:p1.x-V.x,y:p1.y-V.y}),d2=vn({x:p2.x-V.x,y:p2.y-V.y});
       return Geo.angleArc(V,Geo.point(V.x+d1.x*r,V.y+d1.y*r),Geo.point(V.x+d2.x*r,V.y+d2.y*r),r);
     }
-    function chev(seg,n=1){
-      const dx=seg.p2.x-seg.p1.x,dy=seg.p2.y-seg.p1.y,l=Math.hypot(dx,dy);
-      const ux=dx/l,uy=dy/l,nx=-uy,ny=ux,sz=6,gap=11;
-      const results=[];
-      for(let i=0;i<n;i++){
-        const off=(i-(n-1)/2)*gap;
-        const cx=(seg.p1.x+seg.p2.x)/2+ux*off,cy=(seg.p1.y+seg.p2.y)/2+uy*off;
-        results.push(`<polyline points="${(cx-ux*sz+nx*sz).toFixed(1)},${(cy-uy*sz+ny*sz).toFixed(1)} ${cx.toFixed(1)},${cy.toFixed(1)} ${(cx-ux*sz-nx*sz).toFixed(1)},${(cy-uy*sz-ny*sz).toFixed(1)}" fill="none" stroke="${orange}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>`);
-      }
-      return results.join('\n');
-    }
     const parts=[];
     [Geo.segment(A,B),Geo.segment(B,C),Geo.segment(C,D),Geo.segment(D,A)].forEach(s=>
       parts.push(GeoRenderer.segment(s,{color:black,width:2.5})));
@@ -34,10 +23,10 @@ const DiagramRhombusDiagBisects = (() => {
     parts.push(GeoRenderer.angleArc(arc3,{color:red,strokeOnly:true,strokeWidth:2}));
     parts.push(GeoRenderer.angleArc(arc4,{color:red,strokeOnly:true,strokeWidth:2}));
     // Parallel marks on sides (rhombus: all 4 sides parallel in pairs)
-    parts.push(chev(Geo.segment(A,B),1));
-    parts.push(chev(Geo.segment(D,C),1));
-    parts.push(chev(Geo.segment(A,D),2));
-    parts.push(chev(Geo.segment(B,C),2));
+    parts.push(DiagramHelpers.chevQuad(Geo.segment(A,B),1,0,6,11));
+    parts.push(DiagramHelpers.chevQuad(Geo.segment(D,C),1,0,6,11));
+    parts.push(DiagramHelpers.chevQuad(Geo.segment(A,D),2,0,6,11));
+    parts.push(DiagramHelpers.chevQuad(Geo.segment(B,C),2,0,6,11));
     return GeoRenderer.svg(width,height,parts.join('\n'),{background:'var(--surface,#f9f9f9)',rx:10});
   }
   return {render};

@@ -12,6 +12,10 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 Do **not** add implementation details, file paths, or architecture to README.md — those belong in CLAUDE.md.
 
+## ARCHITECTURE.md
+
+`ARCHITECTURE.md` is a hand-off snapshot of where the codebase has organically drifted from its original clean-slate design (diagram duplication, the stalled template migration, data-model quirks, known dead code). Read it once for context on *why* things look the way they do; `CLAUDE.md` remains the source of truth for conventions to follow.
+
 ---
 
 # Geometry Learning App – Claude Code Instructions
@@ -55,32 +59,42 @@ js/
   data/
     definitions.js       ← DEFINITIONS object (sole source of truth)
     theorems.js          ← THEOREMS + ALL_THEOREMS (sole source of truth)
+    game.js              ← GAME_QUESTIONS — currently unused; Game 1 builds its pool from ALL_THEOREMS directly (see "Learning Games")
+    game2.js             ← GAME2_SCENARIOS for Learning Game 2 (true/false statements)
   core/
     parser.js            ← Parser: parseText, stripLinks, findDefinitionId
     router.js            ← Router: navigate, current, init
     modal.js             ← Modal: open, close, init
+  utils/
+    sound.js             ← SoundManager IIFE: playCorrect() / playWrong() via public/sounds/ (correct.wav, wrong.mp3)
   pages/
     home.js              ← PageHome
     theorems-menu.js     ← PageTheoremsMenu
-    theorem-list.js      ← PageTheoremList
+    theorem-list.js      ← PageTheoremList (also exports renderItems, reused by subcat pages)
+    triangle-subcats.js  ← PageTriangleSubcats – sub-category buttons + full item list
+    subcat-with-diagram.js ← PageSubcatWithDiagram – sub-category with a summary diagram
     theorem-detail.js    ← PageTheoremDetail + DIAGRAM_RENDERERS registry
     definitions-list.js  ← PageDefinitionsList
     definition-detail.js ← PageDefinitionDetail (also uses DIAGRAM_RENDERERS)
-    learning.js          ← PageLearning
+    learning.js          ← PageLearning – two interactive games (see "Learning Games")
   main.js                ← init, route dispatcher, header updates
   geometry/
     engine.js            ← Geo IIFE – pure math (points, lines, intersections, arcs)
     renderer.js          ← GeoRenderer IIFE – SVG string generation
+    helpers.js           ← DiagramHelpers IIFE – shared SVG mark helpers (see "Shared diagram helpers")
     template-registry.js ← TemplateRegistry – register/get named templates
     scene-renderer.js    ← SceneRenderer – converts a Scene → SVG string
     templates/           ← NEW approach: constraint-based geometry templates
       parallel-transversal.js ← ParallelTransversalTemplate; self-registers
     diagrams/            ← LEGACY: direct SVG builders (migrated one-by-one to templates)
       *.js               ← DiagramXxx IIFEs with build() + render()
+      game2-*.js         ← standalone diagrams for Learning Game 2 (no theorem attached)
+public/
+  sounds/                ← audio assets served to the browser (e.g. correct.wav)
 ```
 
 Script load order in `index.html`:
-**data → geometry engine → geometry renderer → template-registry → scene-renderer → templates → legacy diagrams → core → pages → main**
+**data → geometry engine → geometry renderer → helpers → template-registry → scene-renderer → templates → legacy diagrams → core → utils → pages → main**
 
 ---
 
@@ -119,13 +133,18 @@ Hash-based: `window.location.hash`. Format: `#/section/sub/index`
 | `#/` (empty)                     | Home                |
 | `#/theorems`                     | Theorems menu       |
 | `#/theorems/all`                 | All theorems list   |
-| `#/theorems/:category`           | Category list       |
-| `#/theorems/:category/:index`    | Theorem detail      |
+| `#/theorems/:category`           | Category list, or sub-category buttons if the category has `subcats` |
+| `#/theorems/:category/:subcatKey`| Sub-category theorem list, or a summary-diagram layout if the subcat has `summaryDiagram` |
+| `#/theorems/:category/:index`    | Theorem detail (index is numeric — disambiguated from `:subcatKey` in `main.js` via `parseInt`/`isNaN`) |
 | `#/definitions`                  | Definitions list    |
 | `#/definitions/:id`              | Definition detail   |
-| `#/learning/:moduleId`           | Learning placeholder|
+| `#/learning/1`                   | Learning Game 1 — identify theorem from diagram |
+| `#/learning/2`                   | Learning Game 2 — select all true statements for a shape |
+| `#/learning/:otherId`            | "Under construction" placeholder |
 
 `Router.current()` returns decoded URL segments (handles Hebrew IDs via `decodeURIComponent`).
+
+**Category vs. sub-category route disambiguation**: the third URL segment can be either a numeric theorem index or a sub-category key (e.g. `isosceles`, `right`). `main.js`'s `onRouteChange` resolves this with `parseInt` + `isNaN` — a sub-category key is never purely numeric, so this is unambiguous. Do not add a numeric-looking `subcat` key.
 
 **URL index is 0-based**: `#/theorems/circles/22` renders item at index 22 in `THEOREMS.circles.items` — which is the 23rd theorem (c23). When debugging diagrams, verify with `THEOREMS[category].items[index]`.
 `Router.navigate(path)` sets `window.location.hash`. Browser back = native `history.back()`.
@@ -139,8 +158,13 @@ All content in `js/data/`. Never duplicate data between files.
 
 - `DEFINITIONS` — object keyed by Hebrew snake_case ID (e.g. `"זווית_ישרה"`). Entries may include `diagram: '<key>'` to show a diagram on the definition detail page (uses the same `DIAGRAM_RENDERERS` registry as theorems).
 - `THEOREMS` — object keyed by category (`angles`, `triangles`, `quadrilaterals`, `circles`)
-  - Each category: `{ title, items[] }` where each item is `{ id, text }`
+  - Each category: `{ meta: {icon, label, detailLabel}, title, items[] }` where each item is `{ id, text, diagram? }`
+  - A category may optionally add `subcats: [{ key, label, icon, summaryDiagram?, summaryLayout? }]` to split its item list into sub-groups (e.g. `triangles.subcats` has `isosceles`, `right`, `congruence`, …). Items opt into a subcat via a matching `subcat: '<key>'` field.
+    - `summaryDiagram` (a `DIAGRAM_RENDERERS` key) renders a shape overview via `PageSubcatWithDiagram` instead of the plain button/list layout (`PageTriangleSubcats`).
+    - `summaryLayout` picks the diagram position: `'left'` (default, side-by-side split), `'top'`, or `'top-left'` (smaller top diagram) — see `js/pages/subcat-with-diagram.js`.
+    - A category with `subcats` but no `summaryDiagram` on a given subcat just shows that subcat's filtered theorem list (`PageTheoremList.renderItems` reused directly).
 - `ALL_THEOREMS` — flat array derived at bottom of `theorems.js`; each item gets a `categoryKey` field
+- `GAME2_SCENARIOS` (`js/data/game2.js`) — array of `{ id, diagramKey, title, correctSource: {categoryKey, subcat}, falseStatements[] }` for Learning Game 2. `correctSource` is resolved against `THEOREMS` at runtime rather than duplicating theorem text — see "Learning Games" below.
 
 **Category keys are consistent everywhere** — URL, THEOREMS object, CSS classes, and CATEGORY_META in `theorems-menu.js` all use the same key. The old `quads` alias is gone; use `quadrilaterals`.
 
@@ -163,6 +187,47 @@ Do **not** use the unused `specialLinks` field pattern; use standard `@id@` synt
 - No DOM manipulation outside render functions (except `Modal.open/close`)
 - Event delegation is used for `.def-link` clicks (wired globally in `Modal.init`)
 - Never attach the same listener twice — listeners are set up fresh on each render call
+
+---
+
+## Learning Games
+
+`PageLearning` (`js/pages/learning.js`) implements two self-contained quiz games, routed via `#/learning/1` and `#/learning/2`. Any other `moduleId` falls back to an "under construction" placeholder — this is intentional, not dead code to remove.
+
+**Game 1 — "מה המשפט?"** (identify the theorem from its diagram)
+- Question pool = every `ALL_THEOREMS` entry that has a `diagram` key present in `DIAGRAM_RENDERERS` — no separate data file, it's derived directly from `theorems.js`.
+- Each question shows one diagram with 4 candidate theorem texts (1 correct + 3 shuffled distractors, preferring same-category distractors first).
+
+**Game 2 — "אילו משפטים נכונים?"** (mark all true statements for a shown shape)
+- Driven by `GAME2_SCENARIOS` (`js/data/game2.js`) + standalone `game2-*.js` diagrams (`js/geometry/diagrams/game2-*.js`, rendered via the local `GAME2_RENDERERS` map in `learning.js` — separate from `DIAGRAM_RENDERERS` since these diagrams aren't attached to any theorem).
+- True statements are pulled live from `THEOREMS[correctSource.categoryKey].items` filtered by `correctSource.subcat` — **never hardcode the correct statement text in `game2.js`**, only `falseStatements`, so the game can't drift out of sync with the theorem data.
+- `pickTheoremText` splits on `וההפך:` and picks one clause at random, so a theorem's forward and converse phrasing both appear as distinct possible statements across plays.
+
+**Sound**: both games call `SoundManager.playCorrect()` on a correct answer and `SoundManager.playWrong()` on a wrong one (`js/utils/sound.js`; assets `public/sounds/correct.wav`, `public/sounds/wrong.mp3`).
+
+**Game text formatting**: answer text goes through `plainText()` (strip `@links@`/`*bold*`) → `Parser.parseFormulas()` (`{a/b}` fractions and `~…~` spans). `truncate()` cuts the *plain* text first and only then converts formulas, so a cut can never slice generated HTML. Inside `.game-option` / `.game2-stmt`, fractions use `color: inherit` (not the blue used on theorem pages).
+
+## Definition modal
+
+`Modal.open(defId)` (`js/core/modal.js`) fills `#modal-title`, `#modal-body` and — if `DEFINITIONS[defId].diagram` exists in `DIAGRAM_RENDERERS` — `#modal-diagram` (stacked under the text, max-width 260px; hidden via the `hidden` attribute when there is no diagram). Multi-word `@id@` markers must use underscores (`@ישרים_מקבילים@`), otherwise `findDefinitionId` falls to fuzzy matching and can resolve the wrong definition.
+
+## Shared diagram helpers (`js/geometry/helpers.js`)
+
+`DiagramHelpers` holds the SVG mark helpers that used to be copy-pasted into dozens of diagram files. **Use these; do not re-define them inline in a diagram file** (this supersedes the inline-helper snippets shown further down in this document — those remain correct as a description of the *visual rule*, not of where the code lives). They are pure `(args) => svgString`; behavior was extracted byte-for-byte.
+
+| Helper | Signature |
+|---|---|
+| `rightAngle` | `(V, t1, t2, sq, color, strokeWidth)` |
+| `chevQuad` | `(seg, n=1, shift=0, sz=10, gap=14, color, strokeWidth)` — parallel-mark chevrons (positional family) |
+| `chevronOptions` | `(seg, {color, size, width, shift})` — options-object family (triangle-thales/midpoint files) |
+| `chevHorizontal` | `(mx, my)` — fixed chevron for horizontal parallel lines |
+| `fracFormula` | `(l1, L1, l2, L2, fy)` |
+| `leftLabel` | `(p1, p2, text, offset, size, nx, ny)` — perpendicular label |
+| `inwardLabel` | `(cx, cy, V, text, offset, size, nudgeY, nudgeX)` |
+| `hTickMark` | `(p1, p2, n=1, color, len=9, width=3, gap=9)` |
+| `sideLabelOut` | `(p1, p2, text, gcx, gcy, offset, size, dx=0, dy=0, color)` — label pushed outward from a center point |
+
+Deliberate exceptions that keep a local `sideLabel`: `circle-tangent-quad.js` (pre-rounds coordinates to 1 decimal — not equivalent) and `trapezoid-midsegment-length.js` (perpendicular algorithm, a different function).
 
 ---
 

@@ -97,16 +97,12 @@ const DiagramParallelTransversal = (() => {
     const parts       = [];
 
     const pad = 48;
-    function chev(mx, my) {
-      const sz=8, c='#FF8C00', w=2.5;
-      return `<polyline points="${(mx-sz).toFixed(1)},${(my-sz).toFixed(1)} ${mx.toFixed(1)},${my.toFixed(1)} ${(mx-sz).toFixed(1)},${(my+sz).toFixed(1)}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round"/>`;
-    }
 
     // Parallel lines
     parts.push(GeoRenderer.segment(d.L1seg, { color: lColor, width: 2.5 }));
     parts.push(GeoRenderer.segment(d.L2seg, { color: lColor, width: 2.5 }));
-    parts.push(chev((d.P1.x + d.width - pad) / 2, d.P1.y));
-    parts.push(chev((d.P2.x + d.width - pad) / 2, d.P2.y));
+    parts.push(DiagramHelpers.chevHorizontal((d.P1.x + d.width - pad) / 2, d.P1.y));
+    parts.push(DiagramHelpers.chevHorizontal((d.P2.x + d.width - pad) / 2, d.P2.y));
 
     // Transversal
     parts.push(GeoRenderer.segment(d.Tseg, { color: '#555', width: 2 }));

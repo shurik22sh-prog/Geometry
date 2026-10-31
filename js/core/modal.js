@@ -6,6 +6,14 @@ const Modal = (() => {
     if (!def) return;
     document.getElementById('modal-title').textContent = def.title;
     document.getElementById('modal-body').innerHTML = Parser.parseText(def.text);
+
+    const diagramSvg = def.diagram && DIAGRAM_RENDERERS[def.diagram]
+      ? DIAGRAM_RENDERERS[def.diagram]({ color: '#cc2222' })
+      : null;
+    const diagramEl = document.getElementById('modal-diagram');
+    diagramEl.innerHTML = diagramSvg || '';
+    diagramEl.hidden = !diagramSvg;
+
     document.getElementById('modal-full-def').dataset.defId = defId;
     document.getElementById('modal-overlay').classList.add('open');
   }

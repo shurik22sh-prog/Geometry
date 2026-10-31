@@ -1,14 +1,9 @@
-// t40: similar triangles – ratio of areas = similarity ratio squared
+﻿// t40: similar triangles – ratio of areas = similarity ratio squared
 const DiagramTriangleSimilarityArea = (() => {
   function drawTri(A,B,C,lColor,parts){
     parts.push(GeoRenderer.segment(Geo.segment(A,B),{color:lColor,width:2.5}));
     parts.push(GeoRenderer.segment(Geo.segment(B,C),{color:lColor,width:2.5}));
     parts.push(GeoRenderer.segment(Geo.segment(A,C),{color:lColor,width:2.5}));
-  }
-  function sideLabel(p1,p2,text,gcx,gcy,size=22){
-    const mx=(p1.x+p2.x)/2,my=(p1.y+p2.y)/2;
-    const dx=mx-gcx,dy=my-gcy,len=Math.hypot(dx,dy);
-    return GeoRenderer.label(Geo.point(mx+(dx/len)*24,my+(dy/len)*24),text,{color:'#2D5FA6',size,bold:true});
   }
   function areaLabel(x,y,sub,purple){
     return `<text x="${x}" y="${y}" text-anchor="middle" font-size="44" font-weight="bold" fill="${purple}" font-family="Assistant">S<tspan dy="13" font-size="26">${sub}</tspan></text>`;
@@ -44,8 +39,8 @@ const DiagramTriangleSimilarityArea = (() => {
     const parts=[];
     drawTri(A1,B1,C1,lColor,parts);
     drawTri(A2,B2,C2,lColor,parts);
-    parts.push(sideLabel(B1,C1,'a',cx1,cy1,34));
-    parts.push(sideLabel(B2,C2,'A',cx2,cy2,28));
+    parts.push(DiagramHelpers.sideLabelOut(B1,C1,'a',cx1,cy1,24,34));
+    parts.push(DiagramHelpers.sideLabelOut(B2,C2,'A',cx2,cy2,24,28));
     parts.push(areaLabel(cx1,cy1+8,'1',purple));
     parts.push(areaLabel(cx2,cy2+8,'2',purple));
     parts.push(GeoRenderer.label(Geo.point(265,182),'∼',{color:red,bold:true,size:68}));

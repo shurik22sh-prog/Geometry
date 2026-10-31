@@ -1,4 +1,4 @@
-// c8: Longer arc → longer chord (arc highlights + chords + arc/chord labels + formula)
+﻿// c8: Longer arc → longer chord (arc highlights + chords + arc/chord labels + formula)
 const DiagramCircleC8 = (() => {
   function render(cfg={}) {
     const width=490, height=480;

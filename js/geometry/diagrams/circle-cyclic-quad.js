@@ -1,4 +1,4 @@
-// c25: Cyclic quadrilateral – opposite angles sum to 180°
+﻿// c25: Cyclic quadrilateral – opposite angles sum to 180°
 const DiagramCircleCyclicQuad = (() => {
   function render(cfg={}) {
     const width=490, height=430;

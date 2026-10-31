@@ -1,4 +1,4 @@
-// t37: similar triangles – corresponding medians ratio = similarity ratio
+﻿// t37: similar triangles – corresponding medians ratio = similarity ratio
 const DiagramTriangleSimilarityMedian = (() => {
   function drawTri(A,B,C,lColor,parts){
     parts.push(GeoRenderer.segment(Geo.segment(A,B),{color:lColor,width:2.5}));
@@ -9,21 +9,6 @@ const DiagramTriangleSimilarityMedian = (() => {
     const mx=(p1.x+p2.x)/2,my=(p1.y+p2.y)/2;
     const dx=mx-gcx,dy=my-gcy,len=Math.hypot(dx,dy);
     return GeoRenderer.label(Geo.point(mx+(dx/len)*offset,my+(dy/len)*offset),text,{color:'#2D5FA6',size,bold:true});
-  }
-  function leftLabel(p1,p2,text,offset=20,size=22,nx=0,ny=0){
-    const mx=(p1.x+p2.x)/2,my=(p1.y+p2.y)/2;
-    const dx=p2.x-p1.x,dy=p2.y-p1.y,len=Math.hypot(dx,dy);
-    return GeoRenderer.label(Geo.point(mx-(dy/len)*offset+nx,my+(dx/len)*offset+ny),text,{color:'#2D5FA6',size,bold:true});
-  }
-  function fracFormula(l1,L1,l2,L2,fy){
-    const c='#2D5FA6',f=34;
-    return `<text x="210" y="${fy}" text-anchor="middle" font-size="${f}" font-weight="bold" fill="${c}" font-family="Assistant">${l1}</text>
-<line x1="193" y1="${fy+14}" x2="227" y2="${fy+14}" stroke="${c}" stroke-width="2"/>
-<text x="210" y="${fy+47}" text-anchor="middle" font-size="${f}" font-weight="bold" fill="${c}" font-family="Assistant">${L1}</text>
-<text x="255" y="${fy+20}" text-anchor="middle" font-size="${f}" font-weight="bold" fill="${c}" font-family="Assistant">=</text>
-<text x="300" y="${fy}" text-anchor="middle" font-size="${f}" font-weight="bold" fill="${c}" font-family="Assistant">${l2}</text>
-<line x1="283" y1="${fy+14}" x2="317" y2="${fy+14}" stroke="${c}" stroke-width="2"/>
-<text x="300" y="${fy+47}" text-anchor="middle" font-size="${f}" font-weight="bold" fill="${c}" font-family="Assistant">${L2}</text>`;
   }
   function render(cfg={}){
     const width=530,height=375;
@@ -47,12 +32,12 @@ const DiagramTriangleSimilarityMedian = (() => {
     parts.push(label(B1,C1,'a',cx1,cy1,24,28));
     parts.push(label(B2,C2,'A',cx2,cy2));
     // median labels: m to the left of segment (large), M to the left of segment (small)
-    parts.push(leftLabel(C1,M1,'m',22,28,5,0));
-    parts.push(leftLabel(C2,M2,'M',16,22,6,6));
+    parts.push(DiagramHelpers.leftLabel(C1,M1,'m',22,28,5,0));
+    parts.push(DiagramHelpers.leftLabel(C2,M2,'M',16,22,6,6));
     // similarity symbol
     parts.push(GeoRenderer.label(Geo.point(265,182),'∼',{color:red,bold:true,size:68}));
     // formula: a/A = m/M
-    parts.push(fracFormula('a','A','m','M',320));
+    parts.push(DiagramHelpers.fracFormula('a','A','m','M',320));
     return GeoRenderer.svg(width,height,parts.join('\n'),{background:'var(--surface,#f9f9f9)',rx:10});
   }
   return {render};

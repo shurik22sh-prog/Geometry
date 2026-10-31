@@ -10,14 +10,6 @@ const DiagramRhombusSummary = (() => {
     const E = Geo.point(250, 170); // intersection of diagonals
 
     function vn(v) { const l = Math.hypot(v.x, v.y); return { x: v.x / l, y: v.y / l }; }
-    function rightAngle(V, t1, t2, sq) {
-      const d1 = vn({ x: t1.x - V.x, y: t1.y - V.y });
-      const d2 = vn({ x: t2.x - V.x, y: t2.y - V.y });
-      const p1 = { x: V.x + d1.x * sq, y: V.y + d1.y * sq };
-      const p2 = { x: p1.x + d2.x * sq, y: p1.y + d2.y * sq };
-      const p3 = { x: V.x + d2.x * sq, y: V.y + d2.y * sq };
-      return `<polyline points="${p1.x.toFixed(1)},${p1.y.toFixed(1)} ${p2.x.toFixed(1)},${p2.y.toFixed(1)} ${p3.x.toFixed(1)},${p3.y.toFixed(1)}" fill="none" stroke="${red}" stroke-width="2.5"/>`;
-    }
 
     const parts = [];
 
@@ -42,7 +34,7 @@ const DiagramRhombusSummary = (() => {
     parts.push(GeoRenderer.ticks(Geo.segment(E, D), { count: 3, color: blue, tickLen: 14, width: 2.5 }));
 
     // Right angle at E (diagonals perpendicular)
-    parts.push(rightAngle(E, A, B, 22));
+    parts.push(DiagramHelpers.rightAngle(E, A, B, 22, red, 2.5));
 
     // Angle bisection arcs:
     // A=C (acute, 1 arc per half-angle) and B=D (obtuse, 2 arcs per half-angle)

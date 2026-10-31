@@ -1,4 +1,4 @@
-// c6,c7,c8: Larger central angle → longer chord and longer arc
+﻿// c6,c7,c8: Larger central angle → longer chord and longer arc
 const DiagramCircleCompare = (() => {
   function render(cfg={}) {
     const width=490, height=320;

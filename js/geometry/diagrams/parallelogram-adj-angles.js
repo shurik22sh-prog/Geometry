@@ -1,4 +1,4 @@
-// q7: Adjacent angles in a parallelogram sum to 180°
+﻿// q7: Adjacent angles in a parallelogram sum to 180°
 const DiagramParallelogramAdjAngles = (() => {
   function render(cfg={}) {
     const width=500, height=350;
@@ -17,7 +17,7 @@ const DiagramParallelogramAdjAngles = (() => {
     parts.push(GeoRenderer.angleArc(arcD,{color:red,strokeOnly:true,strokeWidth:2}));
     parts.push(GeoRenderer.label(GeoRenderer.arcLabelPoint(arcA,-R*0.5),'α',{color:red,size:23,bold:true}));
     parts.push(GeoRenderer.label(GeoRenderer.arcLabelPoint(arcD,-R*0.5),'β',{color:red,size:23,bold:true}));
-    parts.push(`<text x="250" y="${height-28}" text-anchor="middle" font-family="Assistant,Arial,sans-serif" font-weight="bold" font-size="32" fill="${red}">α + β = 180°</text>`);
+    parts.push(`<text x="250" y="${height-28}" text-anchor="middle" font-family="Assistant,sans-serif" font-weight="bold" font-size="32" fill="${red}">α + β = 180°</text>`);
     return GeoRenderer.svg(width,height,parts.join('\n'),{background:'var(--surface,#f9f9f9)',rx:10});
   }
   return {render};

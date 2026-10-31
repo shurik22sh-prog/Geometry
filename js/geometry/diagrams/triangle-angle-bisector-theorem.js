@@ -1,4 +1,4 @@
-// t31–t32: angle bisector theorem – bisector divides opposite side in ratio of adjacent sides
+﻿// t31–t32: angle bisector theorem – bisector divides opposite side in ratio of adjacent sides
 const DiagramTriangleAngleBisectorTheorem = (() => {
   function va(V,P1,P2,r){
     const d1=Geo.vecNormalize(Geo.vecFromPoints(V,P1));
@@ -16,11 +16,6 @@ const DiagramTriangleAngleBisectorTheorem = (() => {
     const D=Geo.point(B.x+r*(C.x-B.x), B.y+r*(C.y-B.y));
     // centroid for outward label offsets
     const cx=(A.x+B.x+C.x)/3, cy=(A.y+B.y+C.y)/3;
-    function sideLabel(p1,p2,text,offset=22,extraDx=0){
-      const mx=(p1.x+p2.x)/2, my=(p1.y+p2.y)/2;
-      const dx=mx-cx, dy=my-cy, len=Math.hypot(dx,dy);
-      return GeoRenderer.label(Geo.point(mx+(dx/len)*offset+extraDx, my+(dy/len)*offset),text,{color:blue,size:22,bold:true});
-    }
     const parts=[];
     // triangle
     parts.push(GeoRenderer.segment(Geo.segment(A,B),{color:lColor,width:2.5}));
@@ -34,12 +29,12 @@ const DiagramTriangleAngleBisectorTheorem = (() => {
     parts.push(GeoRenderer.angleArc(arcAB,{color:red,strokeOnly:true,strokeWidth:2}));
     parts.push(GeoRenderer.angleArc(arcAC,{color:red,strokeOnly:true,strokeWidth:2}));
     // segment labels a–d
-    parts.push(sideLabel(A,B,'a'));
-    parts.push(sideLabel(A,C,'b'));
-    parts.push(sideLabel(B,D,'c',22,22));
-    parts.push(sideLabel(D,C,'d',22,-22));
+    parts.push(DiagramHelpers.sideLabelOut(A,B,'a',cx,cy,22,22));
+    parts.push(DiagramHelpers.sideLabelOut(A,C,'b',cx,cy,22,22));
+    parts.push(DiagramHelpers.sideLabelOut(B,D,'c',cx,cy,22,22,22,0));
+    parts.push(DiagramHelpers.sideLabelOut(D,C,'d',cx,cy,22,22,-22,0));
     // formula: a/b = c/d as fractions
-    const font=`font-family="Assistant,Arial,sans-serif" font-weight="bold" font-size="30" fill="${blue}"`;
+    const font=`font-family="Assistant,sans-serif" font-weight="bold" font-size="30" fill="${blue}"`;
     const fy=height-58, fbar=height-44, fdenom=height-18;
     const f1x=175, f2x=265, eqx=220, bw=22;
     parts.push(`<text x="${f1x}" y="${fy}" text-anchor="middle" ${font}>a</text>`);
