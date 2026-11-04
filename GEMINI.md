@@ -25,7 +25,7 @@ A 30-line static server (also serves `.wav/.mp3/.ogg`). Does **not** work from `
 - **Text markers** in data strings: `@id@` definition link (multi-word ids use **underscores**, e.g. `@ישרים_מקבילים@`), `*bold*`, `{a/b}` fraction, `~...~` blue inline highlight, `\n` new line. Parsed by `js/core/parser.js` (`parseText`, `stripLinks`, `parseFormulas`).
 - **Pages**: `js/pages/*.js`, each `PageXxx.render(el, ...)` writes `el.innerHTML` once then attaches listeners. No inline `onclick`, no inline `<script>`.
 - **Definition pop-up**: `Modal.open(defId)` (`js/core/modal.js`) shows title + text + the definition's diagram (if any).
-- **Games** (`js/pages/learning.js`): Game 1 = identify the theorem from its diagram; Game 2 = mark all true statements for a shape (true statements pulled live from `THEOREMS`, false ones from `game2.js`); Game 3 = identify the definition shown (radio) and tick all its relevant theorems (checkboxes), data in `game3.js`. Sounds via `SoundManager.playCorrect()/playWrong()` (`public/sounds/correct.wav`, `wrong.mp3`).
+- **Games** (`js/pages/learning.js`): Game 1 = identify the theorem from its diagram; Game 2 = mark all true statements for a shape (true statements pulled live from `THEOREMS`, false ones from `game2.js`); Game 3 = identify the definition shown (radio) and tick all its relevant theorems (checkboxes), data in `game3.js`; it opens with a level `<select>` (grade 8/9/10) that filters questions by their `level` field. Sounds via `SoundManager.playCorrect()/playWrong()` (`public/sounds/correct.wav`, `wrong.mp3`).
 
 ## 4. The diagram system (the heart of the project)
 

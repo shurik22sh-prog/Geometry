@@ -327,7 +327,7 @@ const PageLearning = (() => {
         <div class="game-progress">שאלה ${idx + 1} מתוך ${total}</div>
         <div class="game-score">✓ ${score}</div>
       </div>
-      <div class="game-diagram" id="game-diagram-container">${diagramSvg}</div>
+      <div class="game-diagram" id="game3-diagram-container">${diagramSvg}</div>
       <div class="g3-columns">
         <div class="g3-col">
           <div class="g3-col-title">מה מתואר בשרטוט?</div>
@@ -389,12 +389,47 @@ const PageLearning = (() => {
 
     nextBtn.addEventListener('click', () => {
       if (idx + 1 < total) renderGame3Question(el, questions, idx + 1, score);
-      else renderResult(el, score, total, () => startGame3(el));
+      // "Play again" replays the same (level-filtered) pool in a fresh order.
+      else renderResult(el, score, total, () => renderGame3Question(el, shuffle(questions), 0, 0));
     });
   }
 
+  // Level picker → game. The game area stays hidden until a level is chosen; the pool is
+  // GAME3_QUESTIONS filtered to level <= chosen level. "שנה רמה" returns to the picker.
   function startGame3(el) {
-    renderGame3Question(el, shuffle(GAME3_QUESTIONS), 0, 0);
+    el.innerHTML = `
+      <div class="g3-level-picker" id="g3-level-picker">
+        <label class="g3-level-label" for="g3-level-select">בחר רמה כדי להתחיל</label>
+        <select class="g3-level-select" id="g3-level-select">
+          <option value="" disabled selected>בחר רמה…</option>
+          ${GAME3_LEVELS.map(l => `<option value="${l.level}">${l.label}</option>`).join('')}
+        </select>
+      </div>
+      <div class="g3-game" id="g3-game" hidden>
+        <button class="g3-change-level" id="g3-change-level">שנה רמה</button>
+        <div id="g3-stage"></div>
+      </div>
+    `;
+
+    const picker = el.querySelector('#g3-level-picker');
+    const select = el.querySelector('#g3-level-select');
+    const game   = el.querySelector('#g3-game');
+    const stage  = el.querySelector('#g3-stage');
+
+    select.addEventListener('change', () => {
+      const level = Number(select.value);
+      const pool = GAME3_QUESTIONS.filter(q => q.level <= level);
+      picker.hidden = true;
+      game.hidden = false;
+      renderGame3Question(stage, shuffle(pool), 0, 0);
+    });
+
+    el.querySelector('#g3-change-level').addEventListener('click', () => {
+      game.hidden = true;
+      stage.innerHTML = '';
+      select.value = '';   // back to the placeholder, so re-choosing the same level fires `change`
+      picker.hidden = false;
+    });
   }
 
   // ── Public render ────────────────────────────────────────────────────────────
