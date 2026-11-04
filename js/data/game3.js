@@ -33,7 +33,7 @@ const GAME3_QUESTIONS = [
   {
     level: 1,
     targetDefinitionId: "משולש_שווה_שוקיים",
-    definitionDistractors: ["משולש_שווה_צלעות", "תיכון", "גובה"],
+    definitionDistractors: ["חוצה_זווית", "תיכון", "גובה"],
     correctTheoremIds: ["t15", "t16", "t17"],
     theoremDistractors: ["t10", "t26"]
   },
