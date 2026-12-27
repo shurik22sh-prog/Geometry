@@ -20,6 +20,37 @@ const NormalUI = (() => {
 
   // מחרוזת מתמטית מבודדת משמאל לימין בתוך טקסט עברי
   const math = s => `<span class="zt-math" dir="ltr">${s}</span>`;
+  // x̄ (תו גג מצורף) קצר מדי בגופן — מוחלף בתצוגה ב-x עם קו מצויר מעליו (.xbar)
+  // הרווח שלפניו הופך לרווח לא-שביר, כדי ש"ממוצע x̄" לא יישבר לשתי שורות
+  const xbar = html => html.replace(/( ?)x\u0304/g, (_, sp) => `${sp ? '&nbsp;' : ''}<span class="xbar">x</span>`);
+  // שבר אנכי בתוך שורת מתמטיקה
+  const frac = (num, den) => `<span class="nz-frac"><span>${num}</span><span>${den}</span></span>`;
+
+  // ── שרטוט הפעמון בכרטיס התוצאה (מחשבון ונוסחת ציון התקן) ──
+  // resultCurve: השרטוט בסוף התוצאה; curveToggleButton: כפתור "הסתר/הצג שרטוט" בפינה השמאלית-תחתונה של הכרטיס.
+  const resultCurve = svg => `<div class="nc-result-curve">${svg}</div>`;
+  const curveToggleButton = () => `<button type="button" class="nc-curve-toggle"></button>`;
+  // מחבר את הכפתור שבתוך outputEl; הבחירה נשמרת בדפדפן תחת storageKey.
+  // מחזיר apply() — לקרוא אחרי כל הצגת תוצאה חדשה.
+  function bindCurveToggle(outputEl, storageKey) {
+    const btn = outputEl.querySelector('.nc-curve-toggle');
+    let hidden = false;
+    try { hidden = localStorage.getItem(storageKey) === '1'; } catch { /* storage blocked */ }
+    function apply() {
+      const curve = outputEl.querySelector('.nc-result-curve');
+      if (curve) curve.hidden = hidden;
+      outputEl.classList.toggle('curve-off', hidden);   // בלי שרטוט הכרטיס מתכווץ לתוכן — בלי שטח לבן ריק
+      btn.textContent = hidden ? NORMAL_DIST.curveToggle.show : NORMAL_DIST.curveToggle.hide;
+      btn.setAttribute('aria-expanded', String(!hidden));
+    }
+    btn.addEventListener('click', () => {
+      hidden = !hidden;
+      try { localStorage.setItem(storageKey, hidden ? '1' : '0'); } catch { /* choice just isn't kept */ }
+      apply();
+    });
+    apply();
+    return apply;
+  }
 
   // ── רכיבי טופס משותפים (מחשבון ונוסחת ציון התקן) ──
   // קבוצת כפתורי בחירה; options = [{ key, label, formula? }]
@@ -29,7 +60,7 @@ const NormalUI = (() => {
         ${options.map(o => `
           <button type="button" class="nc-seg-btn${o.key === active ? ' active' : ''}"
                   role="radio" aria-checked="${o.key === active}" data-key="${o.key}">
-            ${o.label}${o.formula ? `<span class="nc-seg-formula" dir="ltr">${o.formula}</span>` : ''}
+            <span>${o.label}</span>${o.formula ? `<span class="nc-seg-formula" dir="ltr">${o.formula}</span>` : ''}
           </button>`).join('')}
       </div>`;
   }
@@ -67,7 +98,8 @@ const NormalUI = (() => {
   function parseNumber(s) {
     const t = String(s).trim().replace(/[−–]/g, '-').replace(',', '.').replace(/%$/, '');
     if (!/^-?(\d+\.?\d*|\.\d+)$/.test(t)) return null;
-    return parseFloat(t);
+    const n = parseFloat(t);
+    return Number.isFinite(n) ? n : null;   // מספר ארוך מדי (Infinity) — לא מספר שאפשר לחשב איתו
   }
 
   function curvePoints(from, to, steps) {
@@ -132,8 +164,9 @@ const NormalUI = (() => {
   }
 
   return {
-    curveSvg, parseNumber, fmtP, fmtPct, fmtZ, fmtNum, math, minus,
+    curveSvg, parseNumber, fmtP, fmtPct, fmtZ, fmtNum, math, minus, xbar, frac,
     segGroup, bindSegGroups, resultRow, flipSign,
+    resultCurve, curveToggleButton, bindCurveToggle,
     zTableHeadRow, zTableRows,
   };
 })();

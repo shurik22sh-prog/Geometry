@@ -71,7 +71,7 @@ const PageNormalCalculator = (() => {
     el.innerHTML = `
       <h1 class="section-title nc-title">${cfg.title}</h1>
 
-      <div class="nc-calc">
+      <div class="nc-calc nc-big">
         <div class="nc-inputs">
           <div class="nc-controls">
             <div class="nc-group"><div class="nc-group-label">${cfg.groupLabels.mode}</div>${segGroup('mode', cfg.modes, state.mode)}</div>
@@ -87,16 +87,14 @@ const PageNormalCalculator = (() => {
             </div>
           </label>
           <div class="zt-note nc-error" id="nc-error" hidden></div>
-          <div class="zt-curve-box nc-curve-box" id="nc-curve"></div>
-          <button type="button" class="nc-curve-toggle" id="nc-curve-toggle" aria-controls="nc-curve"></button>
         </div>
         <div class="nc-output" hidden>
           <div class="nc-result" id="nc-result" aria-live="polite"></div>
+          ${NormalUI.curveToggleButton()}
         </div>
       </div>
     `;
 
-    const curveEl  = el.querySelector('#nc-curve');
     const resultEl = el.querySelector('#nc-result');
     const input    = el.querySelector('#nc-input');
     const label    = el.querySelector('#nc-input-label');
@@ -106,19 +104,8 @@ const PageNormalCalculator = (() => {
     const signBtn  = el.querySelector('#nc-sign-btn');
     const outputEl = el.querySelector('.nc-output');
     const calcEl   = el.querySelector('.nc-calc');
-    const toggleEl = el.querySelector('#nc-curve-toggle');
-
-    // השרטוט הוא תוספת: אפשר להסתיר אותו, והמחשבון תופס את כל הגובה. הבחירה נשמרת בדפדפן.
-    function setCurveHidden(hidden) {
-      curveEl.hidden = hidden;
-      calcEl.classList.toggle('curve-hidden', hidden);
-      toggleEl.textContent = hidden ? cfg.showCurve : cfg.hideCurve;
-      toggleEl.setAttribute('aria-expanded', String(!hidden));
-      try { localStorage.setItem(HIDE_CURVE_KEY, hidden ? '1' : '0'); } catch { /* storage blocked — choice just isn't kept */ }
-    }
-    function readCurveHidden() {
-      try { return localStorage.getItem(HIDE_CURVE_KEY) === '1'; } catch { return false; }
-    }
+    // השרטוט הוא תוספת בכרטיס התוצאה, עם "הסתר/הצג שרטוט" (כמו בנוסחת ציון התקן)
+    const applyCurve = NormalUI.bindCurveToggle(outputEl, HIDE_CURVE_KEY);
 
     function syncInputLabel() {
       unitsEl.hidden = state.mode !== 'p2z';
@@ -136,7 +123,6 @@ const PageNormalCalculator = (() => {
     // כל שינוי בקלט או בבחירות מנקה את התוצאה — היא מופיעה רק אחרי לחיצה על "חשב".
     // בלי תוצאה עמודת התוצאה מוסתרת, והמחשבון תופס את כל הרוחב.
     function clearResult() {
-      curveEl.innerHTML = curveSvg(0, { side: state.side, zText: '', legend: 'p' });
       resultEl.innerHTML = '';
       outputEl.hidden = true;
       calcEl.classList.remove('has-result');
@@ -163,8 +149,8 @@ const PageNormalCalculator = (() => {
         errorEl.hidden = false;
         return;
       }
-      curveEl.innerHTML = curveSvg(r.z, { side: state.side, zText: r.zText, legend: 'p' });
-      resultEl.innerHTML = r.html;
+      resultEl.innerHTML = r.html + NormalUI.resultCurve(curveSvg(r.z, { side: state.side, zText: r.zText, legend: 'p' }));
+      applyCurve();
       outputEl.hidden = false;
       calcEl.classList.add('has-result');
       errorEl.hidden = true;
@@ -191,10 +177,7 @@ const PageNormalCalculator = (() => {
       input.focus();
     });
 
-    toggleEl.addEventListener('click', () => setCurveHidden(!curveEl.hidden));
-
     syncInputLabel();
-    setCurveHidden(readCurveHidden());
     clearResult();
   }
 

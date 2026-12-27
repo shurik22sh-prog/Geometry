@@ -53,7 +53,7 @@
   border-color: var(--border-hover);
   color: var(--text-primary);
 }
-.btn-back svg { transform: rotate(180deg); }
+/* arrow points right (toward the reading start in RTL) — owner's choice; the SVG polyline is drawn that way, no rotation */
 
 /* ── Breadcrumb ── */
 .breadcrumb {

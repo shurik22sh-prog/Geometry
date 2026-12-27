@@ -1,25 +1,41 @@
-// js/pages/normal-zscore.js – נוסחת ציון התקן z = (x − μ) / σ (#/normal/zscore)
+// js/pages/normal-zscore.js – נוסחת ציון התקן z = (x − x̄) / S (#/normal/zscore)
 //
-// התלמיד בוחר מה הוא מחפש (הסתברות / ערך x / ממוצע μ / סטיית תקן σ), מכניס את שאר הנתונים,
+// התלמיד בוחר מה הוא מחפש (הסתברות / ערך x / ממוצע x̄ / סטיית תקן S), מכניס את שאר הנתונים,
 // בוחר "לפני x" או "אחרי x", ומכניס הסתברות או אחוזים. החישוב לפי הפונקציה המדויקת
 // (NormalDist.solveZScore), עם שלבי ההצבה בנוסחה, ובנוסף התשובה "לפי הטבלה" כשהיא שונה.
 
 const PageNormalZScore = (() => {
-  const { fmtP, fmtPct, fmtZ, fmtNum, math, curveSvg, parseNumber, segGroup, resultRow: row } = NormalUI;
+  const { fmtP, fmtPct, fmtZ, fmtNum, math, curveSvg, parseNumber, segGroup, resultRow: row, xbar, frac } = NormalUI;
+  const HIDE_CURVE_KEY = 'normalZScoreHideCurve';
   const FIELD_ORDER = ['x', 'mu', 'sigma', 'p'];
-  const SYMBOL = { x: 'x', mu: 'μ', sigma: 'σ' };   // בתוך שורות מתמטיות (בלי עברית, שלא תתהפך)
+  const SYMBOL = { x: 'x', mu: 'x̄', sigma: 'S' };   // בתוך שורות מתמטיות (בלי עברית, שלא תתהפך)
   const unitOf = key => NORMAL_DIST.probUnits.find(u => u.key === key);
 
   const num   = v => fmtNum(v);
   const paren = v => (v < 0 ? `(${num(v)})` : num(v));   // מספר שלילי בתוך הצבה: 50 + (−1.28)·10
-  const ans   = v => fmtNum(v, 2);                        // תשובה סופית: 2 ספרות אחרי הנקודה
+  const ans   = v => fmtNum(v, 2);
+  const inTable = z => Math.abs(z) <= NORMAL_DIST.zTable.rowMax + 0.09;   // הטבלה המודפסת: ‎−3.49 עד 3.49                        // תשובה סופית: 2 ספרות אחרי הנקודה
 
-  // שלבי מציאת z מתוך ההסתברות (כמו במחשבון, בלי Φ)
+  // הסתברות שנתונה בשלבים — כפי שהוקלדה (לא מעוגלת ל-4, כדי ש-0.00001 לא יוצג כ-0.0000)
+  // (הסתברות זעירה — בכתיב מדעי)
+  const given = p => (p < 1e-4 ? sci(p) : fmtNum(+p.toPrecision(10), 12));
+
+  // שלבי מציאת z מתוך ההסתברות (כמו במחשבון, בלי Φ). בזנב הרחוק אין שלב "1 − p" (הוא היה מתעגל ל-1).
   function zFromPSteps(p, side, zs) {
-    return side === 'left'
-      ? `P(Z ≤ z) = ${fmtP(p)}  →  z = ${zs}`
-      : `P(Z ≥ z) = ${fmtP(p)}  →  P(Z ≤ z) = 1 − ${fmtP(p)} = ${fmtP(1 - p)}  →  z = ${zs}`;
+    if (side === 'left' || p < 1e-4 || p > 1 - 1e-4) return `P(Z ${side === 'left' ? '≤' : '≥'} z) = ${given(p)}  →  z = ${zs}`;
+    return `P(Z ≥ z) = ${given(p)}  →  P(Z ≤ z) = 1 − ${given(p)} = ${given(1 - p)}  →  z = ${zs}`;
   }
+
+  // ערך מדויק של הסתברות: 7 ספרות, ובזנב הרחוק בכתיב מדעי (2.866 · 10⁻⁷).
+  // המעריך ב-<sup> — לגופן Assistant אין ספרות עיליות, ותווים כמו ⁻³ יוצאים מגופנים אחרים ומתבלגנים.
+  function sci(v) {
+    const e = Math.floor(Math.log10(v));
+    return `${(v / 10 ** e).toFixed(3)} · 10<sup>${NormalUI.minus(String(e))}</sup>`;
+  }
+  // p = ההסתברות, q = המשלימה שלה (מחושבת ישירות מהזנב השני, כי 1 − p מתעגל ל-0 כש-p קרוב מאוד ל-1)
+  const tiny = v => (v > 0 ? sci(v) : '&lt; 10<sup>−300</sup>');
+  const exactP = (p, q) => (p >= 1e-4 && q >= 1e-4 ? p.toFixed(7) : p < q ? tiny(p) : `1 − ${tiny(q)}`);
+  const farTail = p => p < 5e-5 || p > 1 - 5e-5;   // מתעגל ל-0.0000 או ל-1.0000
 
   // v = הנתונים (מספרים), unit = איך הוזנה ההסתברות. מחזיר { z, html }.
   function result(find, v, side, unit, cfg) {
@@ -28,42 +44,45 @@ const PageNormalZScore = (() => {
     const r = NormalDist.solveZScore(find, v, side);
     const t = NormalDist.solveZScore(find, v, side, true);   // "לפי הטבלה"
     const steps = [];
-    let question, rows, tableLine = '', exact;
+    let question, rows, tableLine = '', exact, note = '';
 
     if (find === 'p') {
       const zs = fmtNum(r.z);
       question = `P(X ${sym} ${num(v.x)})`;
-      steps.push(`z = (x − μ) / σ = (${num(v.x)} − ${paren(v.mu)}) / ${num(v.sigma)} = ${zs}`);
-      steps.push(side === 'left'
-        ? `P(X ≤ ${num(v.x)}) = P(Z ≤ ${zs}) = ${fmtP(r.p)}`
+      steps.push(`z = ${frac('x − x̄', 'S')} = ${frac(`${num(v.x)} − ${paren(v.mu)}`, num(v.sigma))} = ${zs}`);
+      steps.push(side === 'left' || farTail(r.p)
+        ? `P(X ${sym} ${num(v.x)}) = P(Z ${sym} ${zs}) = ${fmtP(r.p)}`
         : `P(X ≥ ${num(v.x)}) = P(Z ≥ ${zs}) = 1 − P(Z ≤ ${zs}) = 1 − ${fmtP(1 - r.p)} = ${fmtP(r.p)}`);
       rows = row(L.p, fmtP(r.p), 'nc-row-main') + row(L.pct, fmtPct(r.p)) + row(L.z, zs);
-      if (fmtP(t.p) !== fmtP(r.p)) tableLine = `z ≈ ${fmtZ(t.z)}  →  ${fmtP(t.p)} = ${fmtPct(t.p)}`;
-      exact = r.p.toFixed(7);
+      if (inTable(t.z) && fmtP(t.p) !== fmtP(r.p)) tableLine = `z ≈ ${fmtZ(t.z)}  →  ${fmtP(t.p)} = ${fmtPct(t.p)}`;
+      exact = exactP(r.p, NormalDist.prob(r.z, side === 'left' ? 'right' : 'left'));
+      if (r.p < 5e-5) tableLine = '', note = cfg.tinyNote;
+      if (r.p > 1 - 5e-5) tableLine = '', note = cfg.nearOneNote;
     } else {
       const z4 = fmtNum(r.z, 4);
       const zSub = paren(+r.z.toFixed(4));   // z כפי שמוצב בנוסחה (4 ספרות, בסוגריים אם שלילי)
-      const given = unit === 'pct' ? `${+(v.p * 100).toPrecision(12)}%` : String(+v.p.toPrecision(12));
-      question = `P(X ${sym} ${find === 'x' ? 'x' : num(v.x)}) = ${given}`;
+      const typed = unit === 'pct' ? `${+(v.p * 100).toPrecision(12)}%` : String(+v.p.toPrecision(12));
+      question = `P(X ${sym} ${find === 'x' ? 'x' : num(v.x)}) = ${typed}`;
       steps.push(zFromPSteps(v.p, side, z4));
       const answer = r[find];
-      if (find === 'x')     steps.push(`x = μ + z·σ = ${num(v.mu)} + ${zSub}·${num(v.sigma)} = ${ans(answer)}`);
-      if (find === 'mu')    steps.push(`μ = x − z·σ = ${num(v.x)} − ${zSub}·${num(v.sigma)} = ${ans(answer)}`);
-      if (find === 'sigma') steps.push(`σ = (x − μ) / z = (${num(v.x)} − ${paren(v.mu)}) / ${zSub} = ${ans(answer)}`);
+      if (find === 'x')     steps.push(`x = x̄ + z·S = ${num(v.mu)} + ${zSub}·${num(v.sigma)} = ${ans(answer)}`);
+      if (find === 'mu')    steps.push(`x̄ = x − z·S = ${num(v.x)} − ${zSub}·${num(v.sigma)} = ${ans(answer)}`);
+      if (find === 'sigma') steps.push(`S = ${frac('x − x̄', 'z')} = ${frac(`${num(v.x)} − ${paren(v.mu)}`, zSub)} = ${ans(answer)}`);
       rows = row(L[find], ans(answer), 'nc-row-main') + row(L.z, fmtZ(r.z, 2));
-      if (!t.error && ans(t[find]) !== ans(answer)) tableLine = `z ≈ ${fmtZ(t.z)}  →  ${SYMBOL[find]} = ${ans(t[find])}`;
+      if (!t.error && inTable(t.z) && ans(t[find]) !== ans(answer)) tableLine = `z ≈ ${fmtZ(t.z)}  →  ${SYMBOL[find]} = ${ans(t[find])}`;
       exact = `${num(answer)}  (z = ${fmtZ(r.z, 6)})`;
     }
 
     return {
       z: r.z,
-      html: `
+      html: xbar(`
         <div class="nc-question">${math(question)}</div>
         <div class="nc-rows">${rows}</div>
-        <div class="nc-steps">${steps.map(s => `<div>${math(s)}</div>`).join('')}</div>
+        <div class="nc-steps nz-steps">${steps.map(s => `<div>${math(s)}</div>`).join('')}</div>
+        ${note ? `<div class="nc-meta">${note}</div>` : ''}
         ${tableLine ? `<div class="nc-meta">${cfg.tableNote} ${math(tableLine)}</div>` : ''}
         <div class="nc-meta">${cfg.exactNote} ${math(exact)}</div>
-        <div class="nz-curve">${curveSvg(r.z, { side, zText: fmtZ(r.z, 2), legend: 'p' })}</div>`,
+        ${NormalUI.resultCurve(curveSvg(r.z, { side, zText: fmtZ(r.z, 2), legend: 'p' }))}`),
     };
   }
 
@@ -85,10 +104,10 @@ const PageNormalZScore = (() => {
     const fields = { ...cfg.fields, p: { label: '', hint: '' } };
 
     el.classList.add('layout-compact', 'layout-fill');
-    el.innerHTML = `
+    el.innerHTML = xbar(`
       <div class="nz-head">
         <h1 class="section-title nc-title">${cfg.title}</h1>
-        <div class="nz-formula" dir="ltr">z = <span class="nz-frac"><span>x − μ</span><span>σ</span></span></div>
+        <div class="nz-formula" dir="ltr">z = ${frac('x − x̄', 'S')}</div>
       </div>
 
       <div class="nc-calc nz-calc">
@@ -106,9 +125,10 @@ const PageNormalZScore = (() => {
         </div>
         <div class="nc-output" hidden>
           <div class="nc-result" id="nz-result" aria-live="polite"></div>
+          ${NormalUI.curveToggleButton()}
         </div>
       </div>
-    `;
+    `);
 
     const calcEl = el.querySelector('.nc-calc');
     const outputEl = el.querySelector('.nc-output');
@@ -128,6 +148,8 @@ const PageNormalZScore = (() => {
       inputOf('p').placeholder = u.hint;
     }
 
+    const applyCurve = NormalUI.bindCurveToggle(outputEl, HIDE_CURVE_KEY);   // "הסתר/הצג שרטוט"
+
     function clearResult() {
       resultEl.innerHTML = '';
       outputEl.hidden = true;
@@ -137,7 +159,7 @@ const PageNormalZScore = (() => {
 
     function showError(msg) {
       clearResult();
-      errorEl.textContent = msg;
+      errorEl.innerHTML = xbar(msg);
       errorEl.hidden = false;
     }
 
@@ -157,6 +179,7 @@ const PageNormalZScore = (() => {
       if (check.error) return showError(cfg.errors[check.error]);
 
       resultEl.innerHTML = result(state.find, v, state.side, state.unit, cfg).html;
+      applyCurve();
       outputEl.hidden = false;
       calcEl.classList.add('has-result');
       errorEl.hidden = true;

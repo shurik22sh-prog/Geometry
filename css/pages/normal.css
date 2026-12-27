@@ -170,13 +170,18 @@
 .nc-calc-btn:active,
 .nc-sign-btn:active { transform: scale(0.96); }
 
-/* The calculator is the main thing; the bell curve is an add-on.
-   Leftover height is split 1 : 3 between the controls (bigger spacing) and the curve,
-   so the curve gets 75% of the space it used to take. With the curve hidden the controls get it all. */
-.nc-controls { flex: 1 0 auto; justify-content: space-evenly; }
-/* hide/show button: bottom-left corner of the card, next to the curve — positioned, so it takes no height */
-.nc-inputs { position: relative; }
-.nc-inputs > .nc-curve-toggle { position: absolute; left: clamp(10px, 1.4vw, 18px); bottom: clamp(10px, 1.6vh, 18px); z-index: 1; }
+/* Inputs card: the bell curve is not here (it is an add-on in the result card), so the block sits centered */
+.nc-inputs   { justify-content: center; }
+.nc-controls { flex: none; }
+/* calculator page (.nc-big): its inputs card has the screen to itself — bigger controls, not wider gaps */
+.nc-big .nc-inputs   { gap: clamp(14px, 3.4vh, 36px); }
+.nc-big .nc-controls { gap: clamp(12px, 3vh, 32px); }
+.nc-big .nc-seg-btn  { font-size: clamp(1.05rem, 2.8vh, 1.5rem); min-height: clamp(56px, 11vh, 104px); }
+.nc-big .nc-group-label,
+.nc-big .nc-field    { font-size: clamp(1rem, 2.2vh, 1.25rem); }
+.nc-big .nc-field input { font-size: clamp(1.6rem, 5vh, 2.8rem); }
+.nc-big .nc-calc-btn { font-size: clamp(1.3rem, 3vh, 1.7rem); padding: 0 clamp(28px, 3vw, 48px); }
+.nc-big .nc-sign-btn { width: clamp(58px, 6vw, 76px); }
 .nc-curve-toggle {
   font: inherit; font-size: 0.9rem; font-weight: 700;
   padding: 4px 12px; cursor: pointer;
@@ -186,34 +191,34 @@
   border-radius: 999px;
 }
 .nc-curve-toggle:hover { background: var(--subject-normal-light); }
-.nc-curve-box { flex: 3 1 0; min-height: 112px; position: relative; padding: 0; border: none; box-shadow: none; background: none; }
-.nc-curve-box[hidden] { display: none; }
-/* curve hidden: the calculator block is centered in the card and its controls get bigger (not wider gaps) */
-.nc-calc.curve-hidden .nc-inputs   { justify-content: center; }
-.nc-calc.curve-hidden .nc-inputs   { gap: clamp(14px, 3.4vh, 36px); }
-.nc-calc.curve-hidden .nc-controls { flex: none; gap: clamp(12px, 3vh, 32px); }
-.nc-calc.curve-hidden .nc-seg-btn  { font-size: clamp(1.05rem, 2.8vh, 1.5rem); min-height: clamp(56px, 11vh, 104px); }
-.nc-calc.curve-hidden .nc-group-label,
-.nc-calc.curve-hidden .nc-field    { font-size: clamp(1rem, 2.2vh, 1.25rem); }
-.nc-calc.curve-hidden .nc-field input { font-size: clamp(1.6rem, 5vh, 2.8rem); }
-.nc-calc.curve-hidden .nc-calc-btn { font-size: clamp(1.3rem, 3vh, 1.7rem); padding: 0 clamp(28px, 3vw, 48px); }
-.nc-calc.curve-hidden .nc-sign-btn { width: clamp(58px, 6vw, 76px); }
-/* absolutely positioned so the SVG fits the leftover space instead of pushing the card taller */
-.nc-curve-box .zt-svg { position: absolute; inset: 0; width: 100%; height: 100%; }
 .nc-error[hidden] { display: none; }
 .nc-error      { color: var(--state-wrong-text); font-size: 1rem; }
 
-.nc-output { justify-content: center; }
-.nc-result { display: flex; flex-direction: column; gap: clamp(8px, 1.6vh, 16px); }
+.nc-output { justify-content: center; position: relative; overflow-y: auto; }   /* last resort on a very short screen: scroll inside the card */
+.nc-result { display: flex; flex-direction: column; gap: clamp(6px, 1vh, 14px); flex: 1 1 auto; min-height: 0; }
+.nc-result > * { flex: none; }
+/* the bell curve takes whatever height is left in the result card (SVG absolutely positioned) */
+.nc-result > .nc-result-curve { flex: 1 1 0; }
+.nc-result-curve { min-height: 80px; margin-bottom: 19px;   /* ≈ half a centimetre above the card's bottom;
+     the curve shrinks when the answer has extra lines, so it never spills out of the card */
+  position: relative; width: 100%; }
+.nc-result-curve[hidden] { display: none; }
+.nc-result-curve .zt-svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+/* hide/show button: bottom-left corner of the result card, next to the curve — positioned, so it takes no height */
+.nc-output > .nc-curve-toggle { position: absolute; left: clamp(10px, 1.4vw, 18px); bottom: clamp(10px, 1.6vh, 18px); z-index: 1; }
+/* curve hidden: the card shrinks to its content (no empty white area); the button sits under the result, left */
+.nc-output.curve-off { align-self: start; }
+.nc-output.curve-off .nc-result { flex: none; }
+.nc-output.curve-off > .nc-curve-toggle { position: static; align-self: flex-end; }
 .nc-question { font-size: clamp(1.1rem, 2.6vh, 1.5rem); font-weight: 700; color: var(--text-secondary); }
 
-.nc-rows { display: flex; flex-direction: column; gap: clamp(6px, 1.2vh, 12px); }
+.nc-rows { display: flex; flex-direction: column; gap: clamp(4px, 0.6vh, 10px); }
 .nc-row {
   display: flex;
   justify-content: space-between;
   align-items: baseline;
   gap: 12px;
-  padding: clamp(6px, 1.4vh, 14px) 18px;
+  padding: clamp(5px, 1.2vh, 13px) 18px;
   border-radius: var(--radius-sm);
   background: var(--subject-normal-light);
 }
@@ -231,22 +236,27 @@
 .nz-head .nc-title { margin: 0; }
 .nz-formula {
   display: inline-flex; align-items: center; gap: 8px;
-  font-family: Assistant, sans-serif; font-weight: 700; font-size: 1.25rem;
+  font-family: Assistant, sans-serif; font-weight: 700; font-size: 2.3rem;
   color: var(--subject-normal-dark); background: var(--subject-normal-light);
-  padding: 4px 16px; border-radius: 999px;
+  padding: 6px 28px; border-radius: 999px;
 }
-.nz-frac { display: inline-flex; flex-direction: column; align-items: center; line-height: 1.15; font-size: 0.92em; }
-.nz-frac > span:first-child { border-bottom: 2px solid currentColor; padding: 0 4px; }
-/* no curve in the inputs card: the calculator block sits centered, gaps stay normal */
-.nz-calc .nc-inputs   { justify-content: center; }
-.nz-calc .nc-controls { flex: none; }
+.nz-frac { display: inline-flex; flex-direction: column; align-items: center; vertical-align: middle; line-height: 1.15; font-size: 0.92em; }
+.nz-frac > span:first-child { border-bottom: 0.07em solid currentColor; padding: 0 0.2em; }
+.nz-frac > span { white-space: nowrap; }
+/* x̄ drawn as x with a bar a bit wider than the letter (the combining macron is too short) */
+.xbar { position: relative; display: inline-block; line-height: 1; }
+.xbar::before {
+  content: ''; position: absolute; left: -0.08em; right: -0.08em; top: 0.16em;
+  border-top: 0.075em solid currentColor;
+}
+/* substitution steps hold vertical fractions */
+.nz-steps .nz-frac { margin: 2px 0; }
 .nz-find .nc-seg { grid-template-columns: repeat(4, 1fr); }
 .nz-calc.has-result .nz-find .nc-seg { grid-template-columns: 1fr 1fr; }   /* narrower card next to the result */
 .nz-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
 .nz-field[hidden] { display: none; }
 .nz-calc-btn { width: 100%; padding: clamp(10px, 1.8vh, 16px); font-size: 1.4rem; }
-.nz-curve { width: 100%; max-width: 420px; align-self: center; }
-.nz-curve .zt-svg { width: 100%; height: auto; display: block; }
+.nz-steps { line-height: 1.45; }
 .nc-steps > div + div { margin-top: 4px; }
 
 /* ── Phone: one column, the calculator fills the first screen; the result comes right under it ── */
@@ -257,16 +267,17 @@
   .nc-group { grid-template-columns: 1fr; gap: 6px; }
   .nc-calc .nc-seg-btn { font-size: 1rem; min-height: 52px; }
   .nc-calc-btn { padding: 0 22px; }
-  .nc-curve-box { min-height: 143px; }
   /* phone: the curve spans the full width, so the button sits under it (left) instead of over it */
-  .nc-inputs > .nc-curve-toggle { position: static; align-self: flex-end; }
-  /* curve hidden on a phone: taller buttons, but no bigger text (narrow screen) */
-  .nc-calc.curve-hidden .nc-seg-btn     { font-size: 1.05rem; min-height: clamp(56px, 9vh, 80px); }
-  .nc-calc.curve-hidden .nc-field input { font-size: 2rem; }
-  .nc-calc.curve-hidden .nc-calc-btn    { font-size: 1.3rem; padding: 0 22px; }
-  .nc-calc.curve-hidden .nc-sign-btn    { width: 58px; }
+  .nc-output > .nc-curve-toggle { position: static; align-self: flex-end; margin-top: 8px; }
+  .nc-result-curve { min-height: 170px; }
+  /* calculator on a phone: taller buttons, but no bigger text (narrow screen) */
+  .nc-big .nc-seg-btn     { font-size: 1.05rem; min-height: clamp(56px, 9vh, 80px); }
+  .nc-big .nc-field input { font-size: 2rem; }
+  .nc-big .nc-calc-btn    { font-size: 1.3rem; padding: 0 22px; }
+  .nc-big .nc-sign-btn    { width: 58px; }
   .nc-output { scroll-margin-top: 70px; }
   .nz-find .nc-seg { grid-template-columns: 1fr 1fr; }
+  .nz-formula { font-size: 1.9rem; }
   .nz-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }   /* two per row, so "חשב" stays on the first screen */
   .nz-fields .nc-field input { font-size: 1.4rem; padding: 8px 10px; }
   .nz-fields .nc-sign-btn { width: 40px; font-size: 1.2rem; }
@@ -464,3 +475,4 @@
   .zt-table { font-size: 0.8rem; }
   .zt-table th, .zt-table td { padding: 4px 3px; }
 }
+.zt-math sup { font-size: 0.7em; line-height: 0; }   /* exponent in scientific notation (2.866 · 10⁻⁷) */
