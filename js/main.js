@@ -58,7 +58,9 @@ function updateHeader(parts) {
   } else if (section === 'normal') {
     crumbs.push({ label: subjectTitle('normal'), path: sub ? '/normal' : null });
     if (sub) {
-      crumbs.push({ label: NORMAL_DIST.modules.find(m => m.key === sub)?.title ?? sub, path: null });
+      const modeTitle = sub === 'game' && idx ? PageNormalGame.modeTitle(idx) : null;
+      crumbs.push({ label: NORMAL_DIST.modules.find(m => m.key === sub)?.title ?? sub, path: modeTitle ? `/normal/${sub}` : null });
+      if (modeTitle) crumbs.push({ label: modeTitle, path: null });
     }
   } else if (section === 'theorems') {
     crumbs.push({ label: 'משפטים', path: '/theorems' });
@@ -113,6 +115,7 @@ function onRouteChange() {
   } else if (section === 'normal') {
     if      (sub === 'z-table')    PageZTable.render(el);
     else if (sub === 'calculator') PageNormalCalculator.render(el);
+    else if (sub === 'game')       PageNormalGame.render(el, idx);
     else                           PageNormalHome.render(el);
   } else if (section === 'theorems') {
     if (!sub) {

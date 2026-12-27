@@ -72,7 +72,7 @@ js/
   utils/
     sound.js             ← SoundManager IIFE: playCorrect() / playWrong() via public/sounds/ (correct.wav, wrong.mp3)
     normal-dist.js       ← NormalDist IIFE: pdf, cdf (Φ), invCdf, tableValue (Φ rounded to 4 places), prob(z, side), zFor(p, side)
-    normal-ui.js         ← NormalUI IIFE: curveSvg(z, {side, zText}), parseNumber, fmtP/fmtPct/fmtZ, math (shared by Z table + calculator)
+    normal-ui.js         ← NormalUI IIFE: curveSvg(z, {side, zText, legend}), zTableHeadRow/zTableRows, parseNumber, fmtP/fmtPct/fmtZ, math (shared by Z table, calculator, game)
   pages/
     subjects.js          ← PageSubjects – subject picker (#/)
     home.js              ← PageHome – geometry home (#/geometry)
@@ -87,6 +87,7 @@ js/
     normal-home.js       ← PageNormalHome – normal-distribution home (#/normal)
     z-table.js           ← PageZTable – interactive Z table (#/normal/z-table)
     normal-calculator.js ← PageNormalCalculator – probability calculator (#/normal/calculator)
+    normal-game.js       ← PageNormalGame – timed "find it in the table" game (#/normal/game)
   main.js                ← init, route dispatcher, header updates
   geometry/
     engine.js            ← Geo IIFE – pure math (points, lines, intersections, arcs)
@@ -145,6 +146,9 @@ Hash-based: `window.location.hash`. Format: `#/section/sub/index`
 | `#/normal`                       | Normal-distribution home |
 | `#/normal/z-table`               | Interactive Z table |
 | `#/normal/calculator`            | Probability calculator (z ↔ p) |
+| `#/normal/game`                  | Game menu: timed game + three untimed practice games |
+| `#/normal/game/timed`            | Game: find it in the Z table against the clock |
+| `#/normal/game/:practiceKey`     | Practice game (no clock): `z2p`, `p2z`, `p2z-type` |
 | `#/theorems`                     | Theorems menu       |
 | `#/theorems/all`                 | All theorems list   |
 | `#/theorems/:category`           | Category list, or sub-category buttons if the category has `subcats` |
@@ -237,16 +241,30 @@ Do **not** use the unused `specialLinks` field pattern; use standard `@id@` synt
 ### Normal distribution — Z table
 
 - Values are **computed, not stored**: `NormalDist.tableValue(z)` = Φ(z) rounded to 4 places (Marsaglia series, ~1e-15 accuracy). They match the printed tables (Φ(1.96)=0.9750, Φ(1.64)=0.9495, Φ(2.33)=0.9901…). Don't hardcode a values table.
-- Range comes from `NORMAL_DIST.zTable` (`rowMax: 3.4`, 10 columns → z = 0.00…3.49).
-- `PageZTable` keeps z as an integer in hundredths (`data-zh="196"`) to avoid float rounding. Negative z → highlights |z| and explains Φ(−z) = 1 − Φ(z). Reverse lookup (probability → z) picks the closest cell; on an exact tie (e.g. 0.95 between 1.64/1.65) it shows the average (1.645).
+- Range comes from `NORMAL_DIST.zTable` (`rowMax: 3.4`, 10 columns). There are **two tables** behind tabs (`zTable.tabs`): negative z (rows −0.0 at top down to −3.4, same order as the positive table; column adds to |z|) and positive z (0.0…3.4). Highlighting a cell auto-switches to its table.
+- `PageZTable` keeps z as an integer in hundredths (`data-zh="196"`) to avoid float rounding. Negative z → read directly from the negative table (`data-zh="-196"`), with the symmetry Φ(−z) = 1 − Φ(z) shown as a secondary note. Reverse lookup (probability → z) searches the negative table for p < 0.5 and the positive one otherwise, picks the closest cell; on an exact tie (e.g. 0.95 between 1.64/1.65) it shows the average (1.645).
 - Math strings use `.zt-math` (`dir="ltr"`, `unicode-bidi: isolate`); the table wrapper is `dir="ltr"` with a sticky z column so it scrolls correctly on phones.
 
 ### Normal distribution — calculator
 
 - Uses the **exact function**, not the rounded table: `NormalDist.prob(z, side)` (`'left'` = Φ(z), `'right'` = 1 − Φ(z)) and `NormalDist.zFor(p, side)` (right side inverts 1 − p). Keep the left/right logic in `NormalDist`, not in the page, so it stays testable in Node.
-- Three toggles (texts in `NORMAL_DIST.calculator`): mode `z2p`/`p2z`, side `left`/`right`, input unit `prob`/`pct` (unit shown only in `p2z`). Output always gives both probability (4 places) and percent (2 places), the calculation steps, and the unrounded value.
+- Three toggles (texts in `NORMAL_DIST.calculator`), stacked vertically in this order: mode `z2p`/`p2z` → input unit `prob`/`pct` (only in `p2z`) → side `left`/`right`. Each group's title sits beside its buttons.
+- The result appears **only after pressing "חשב" (or Enter)**; any change to the input or a toggle clears it. Output gives probability (4 places) and percent (2 places) on **separate rows** (plus z in `p2z`), the steps, and the unrounded value.
+- Layout **fills the whole screen** (desktop and phone): `#main-content` gets `.layout-compact` + `.layout-fill` (height = `100dvh` − 59px header). Before "חשב" the calculator card alone spans the full width (result column `hidden`); after a calculation `.nc-calc.has-result` switches to two columns — inputs + bell curve (right), result (left). The calculator is the main thing and the curve an add-on (owner's request): leftover height is split 1 : 3 between `.nc-controls` (`flex: 1 0 auto`, `space-evenly`) and the curve box (`flex: 3 1 0`, SVG absolutely positioned), so the curve is 75% of the size it had when it took all the leftover. A **"הסתר שרטוט" / "הצג שרטוט"** button (bottom-left corner of the inputs card, next to the curve — absolutely positioned so it takes no height; on phones static, under the curve on the left) hides the curve; `.nc-calc.curve-hidden` then centers the calculator in its card and enlarges the controls (not the gaps; text size capped on phones). The choice is kept in `localStorage` (`normalCalcHideCurve`, try/catch). Sizes use `clamp(…vh…)` to grow on tall screens. Input errors show under the input field.
+- Phone (≤ 700px): one column, intro hidden, group titles above their buttons, the inputs card is at least one screen tall; after "חשב" the page scrolls to the result. A **±** button (z mode only) flips the sign, because phone number keyboards have no minus key.
+- **No Φ anywhere in the calculator** (owner's request — students don't learn the symbol): steps use `P(Z ≤ z)` / `1 − P(Z ≤ z)`, and the curve gets `curveSvg(…, { legend: 'p' })`. The Z-table page keeps Φ (it's the table's own notation). Title is centered, no intro text.
 - z exactly between two table cells (e.g. 5% → 1.6449) shows a note recommending the school convention `z ≈ 1.645`.
 - Verified by a Node test: full grid z = −3.49…3.49 vs an independent `math.erf` reference (max error ~7e-16), printed-table values, inverse lookups (probability and percent, both sides) and round-trips — all match at 4 decimals.
+
+### Normal distribution — game "מצא בטבלה"
+
+- One combined table (the Z-table page's two tables stacked: "z שלילי" section −0.0…−3.4, then "z חיובי" 0.0…3.4), built from `NormalUI.zTableRows`. Only the table scrolls; the question/timer bar stays on top (`.layout-fill.ng-page`, fixed height also on phones).
+- Three question categories (`NORMAL_DIST.game.categories`), each with an `answer` mode: `z2p` (`answer: 'cell'` — given z → click its probability cell), `p2z` / `pct2z` (`answer: 'headers'` — given probability/percent → **build z from the table frame in two clicks**: first the row header in the z column (`data-row` + `data-sign`, so −1.9 ≠ 1.9), and only if that's right, the column header on top (second decimal) — owner's order; clicking the top header during step 1 is ignored). In headers mode a wrong header = a miss (life lost; the right row/column/cell are revealed, an already-correct row stays green); clicking an inner cell is **not** a miss, it only flashes `frameHint`. One clock covers both clicks. Values are exactly the table's (`NormalDist.tableValue`).
+- Pool rules (`PageNormalGame.buildPool`): z = 0 is never asked (it appears twice: −0.00 and 0.00); `p2z`/`pct2z` only use values that appear in exactly one cell (38 duplicated tail values like 0.0003 / 0.9997 are excluded) so every question has a single correct cell.
+- **Per-category clock** (owner's spec): `timeFor = max(minSeconds, startSeconds − stepSeconds × correct answers in that category)` → 60, 50, 40, 30, 20, 15. A wrong click or timeout costs a life and does **not** change that category's time. 3 lives; best score in `localStorage` (`normalGameBest`, try/catch).
+- Timers stop when the page is replaced (`scoreEl.isConnected` check). Sounds via `SoundManager`.
+- **Modes / routes**: `#/normal/game` = menu (timed card + practice cards); `#/normal/game/timed` = the timed game; `#/normal/game/<key>` = a **practice game** from `NORMAL_DIST.game.practice` (`z2p`, `p2z`, `p2z-type`). Practice = no clock, no lives, endless, shows "נכון X מתוך Y" + an exit button. Each practice entry has `cats` (which categories are asked) and `answer`, which **overrides** the category's answer mode: `'cell'`, `'headers'`, or `'type'` (type z into an input — correct only if `round(v·100) === zH`, sign included; non-numeric input only flashes `typeError`; table is reference-only, cell clicks ignored; ± button for phone keyboards). The breadcrumb's third crumb comes from `PageNormalGame.modeTitle(key)`.
+- Tested in Node (pool vs independent `math.erf` table, uniqueness, percent text, timing sequence) and by scripted play in the browser.
 
 ## Definition modal
 

@@ -89,6 +89,20 @@
   margin: 0 auto;
 }
 
+/* Compact layout for single-screen tools (normal-distribution calculator) */
+.content.layout-compact { padding-top: 14px; padding-bottom: 14px; }
+/* Fill the viewport below the sticky header (58px + 1px border); children stretch into it */
+.content.layout-fill {
+  max-width: none;
+  flex: none;            /* as a flex item, .content would otherwise grow to its content and ignore height */
+  height: calc(100dvh - 59px);
+  display: flex;
+  flex-direction: column;
+}
+@media (max-width: 700px) {
+  .content.layout-fill { height: auto; min-height: calc(100dvh - 59px); padding: 12px 12px 16px; }
+}
+
 /* Wide layout for split pages: diagram touches the left screen edge */
 .content.layout-wide-left {
   max-width: 100%;

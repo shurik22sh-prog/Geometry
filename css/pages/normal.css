@@ -87,13 +87,297 @@
 .nc-seg-btn.active { background: var(--subject-normal); color: #fff; font-weight: 700; }
 .nc-seg-formula { font-size: 0.8rem; opacity: 0.85; unicode-bidi: isolate; }
 
-.nc-answer     { font-size: 1.45rem; font-weight: 700; color: var(--subject-normal-dark); line-height: 1.3; }
-.nc-answer-pct { font-size: 1.2rem; }
-.nc-steps      { font-size: 0.92rem; background: var(--subject-normal-light); border-radius: 8px; padding: 6px 8px; overflow-x: auto; }
-.nc-meta       { font-size: 0.85rem; color: var(--text-secondary); }
-.nc-error      { color: var(--state-wrong-text); }
+/* ════ Calculator — fills the whole screen (desktop and phone) ════
+   #main-content gets .layout-compact + .layout-fill: height = viewport − header,
+   and the calculator stretches into it. The bell curve takes whatever height is left. */
+.nc-title { font-size: 1.35rem; margin-bottom: 12px; text-align: center; }
+
+/* Before "חשב": the calculator alone, full width.
+   After: two columns — inputs + curve (right) | result (left) */
+.nc-calc {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  gap: 16px;
+}
+.nc-calc.has-result { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); }
+.nc-output[hidden] { display: none; }
+.nc-inputs,
+.nc-output {
+  min-height: 0;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-md);
+  padding: clamp(14px, 2.2vh, 26px) clamp(14px, 2vw, 28px);
+  display: flex;
+  flex-direction: column;
+  gap: clamp(10px, 2vh, 20px);
+}
+
+/* groups stacked: מה ידוע לי → (הקלט שלי ב:) → איזה שטח */
+.nc-controls { display: flex; flex-direction: column; gap: clamp(8px, 1.6vh, 16px); }
+/* title beside its buttons; groups themselves stay stacked */
+.nc-group    { display: grid; grid-template-columns: 110px minmax(0, 1fr); align-items: center; gap: 12px; }
+.nc-group[hidden] { display: none; }
+.nc-group-label { font-size: 1rem; font-weight: 700; color: var(--text-secondary); }
+.nc-calc .nc-seg-btn { font-size: 1.05rem; padding: clamp(8px, 1.4vh, 14px) 8px; min-height: 48px; justify-content: center; }
+
+.nc-field { display: flex; flex-direction: column; gap: 6px; font-size: 1rem; font-weight: 700; color: var(--text-secondary); }
+.nc-input-row { display: flex; gap: 10px; }
+.nc-field input {
+  flex: 1;
+  min-width: 0;
+  font: inherit;
+  font-size: clamp(1.6rem, 3.6vh, 2.2rem);
+  font-weight: 700;
+  color: var(--text-primary);
+  padding: clamp(8px, 1.4vh, 14px) 16px;
+  border: 2px solid var(--border-hover);
+  border-radius: var(--radius-sm);
+  background: #fff;
+  text-align: left;
+}
+.nc-field input:focus { outline: none; border-color: var(--subject-normal); box-shadow: 0 0 0 3px var(--subject-normal-light); }
+.nc-calc-btn,
+.nc-sign-btn {
+  font: inherit;
+  font-weight: 700;
+  border: none;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: background var(--transition), transform var(--transition);
+}
+.nc-calc-btn {
+  font-size: 1.3rem;
+  padding: 0 32px;
+  background: var(--subject-normal);
+  color: #fff;
+  box-shadow: var(--shadow);
+}
+.nc-calc-btn:hover  { background: var(--subject-normal-dark); }
+.nc-sign-btn {
+  font-size: 1.5rem;
+  width: 58px;
+  background: var(--surface-alt);
+  border: 2px solid var(--border-hover);
+  color: var(--text-primary);
+}
+.nc-sign-btn[hidden] { display: none; }
+.nc-sign-btn:hover { background: var(--subject-normal-light); }
+.nc-calc-btn:active,
+.nc-sign-btn:active { transform: scale(0.96); }
+
+/* The calculator is the main thing; the bell curve is an add-on.
+   Leftover height is split 1 : 3 between the controls (bigger spacing) and the curve,
+   so the curve gets 75% of the space it used to take. With the curve hidden the controls get it all. */
+.nc-controls { flex: 1 0 auto; justify-content: space-evenly; }
+/* hide/show button: bottom-left corner of the card, next to the curve — positioned, so it takes no height */
+.nc-inputs { position: relative; }
+.nc-inputs > .nc-curve-toggle { position: absolute; left: clamp(10px, 1.4vw, 18px); bottom: clamp(10px, 1.6vh, 18px); z-index: 1; }
+.nc-curve-toggle {
+  font: inherit; font-size: 0.9rem; font-weight: 700;
+  padding: 4px 12px; cursor: pointer;
+  color: var(--subject-normal-dark);
+  background: var(--surface-alt);
+  border: 1px solid var(--border-hover);
+  border-radius: 999px;
+}
+.nc-curve-toggle:hover { background: var(--subject-normal-light); }
+.nc-curve-box { flex: 3 1 0; min-height: 112px; position: relative; padding: 0; border: none; box-shadow: none; background: none; }
+.nc-curve-box[hidden] { display: none; }
+/* curve hidden: the calculator block is centered in the card and its controls get bigger (not wider gaps) */
+.nc-calc.curve-hidden .nc-inputs   { justify-content: center; }
+.nc-calc.curve-hidden .nc-inputs   { gap: clamp(14px, 3.4vh, 36px); }
+.nc-calc.curve-hidden .nc-controls { flex: none; gap: clamp(12px, 3vh, 32px); }
+.nc-calc.curve-hidden .nc-seg-btn  { font-size: clamp(1.05rem, 2.8vh, 1.5rem); min-height: clamp(56px, 11vh, 104px); }
+.nc-calc.curve-hidden .nc-group-label,
+.nc-calc.curve-hidden .nc-field    { font-size: clamp(1rem, 2.2vh, 1.25rem); }
+.nc-calc.curve-hidden .nc-field input { font-size: clamp(1.6rem, 5vh, 2.8rem); }
+.nc-calc.curve-hidden .nc-calc-btn { font-size: clamp(1.3rem, 3vh, 1.7rem); padding: 0 clamp(28px, 3vw, 48px); }
+.nc-calc.curve-hidden .nc-sign-btn { width: clamp(58px, 6vw, 76px); }
+/* absolutely positioned so the SVG fits the leftover space instead of pushing the card taller */
+.nc-curve-box .zt-svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.nc-error[hidden] { display: none; }
+.nc-error      { color: var(--state-wrong-text); font-size: 1rem; }
+
+.nc-output { justify-content: center; }
+.nc-result { display: flex; flex-direction: column; gap: clamp(8px, 1.6vh, 16px); }
+.nc-question { font-size: clamp(1.1rem, 2.6vh, 1.5rem); font-weight: 700; color: var(--text-secondary); }
+
+.nc-rows { display: flex; flex-direction: column; gap: clamp(6px, 1.2vh, 12px); }
+.nc-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  padding: clamp(6px, 1.4vh, 14px) 18px;
+  border-radius: var(--radius-sm);
+  background: var(--subject-normal-light);
+}
+.nc-row-label { font-size: clamp(1rem, 2.2vh, 1.3rem); font-weight: 700; color: var(--text-secondary); }
+.nc-row-value { font-size: clamp(1.6rem, 4.4vh, 2.6rem); font-weight: 700; color: var(--subject-normal-dark); font-variant-numeric: tabular-nums; unicode-bidi: isolate; }
+.nc-row-main  { background: var(--subject-normal); }
+.nc-row-main .nc-row-label,
+.nc-row-main .nc-row-value { color: #fff; }
+
+.nc-steps     { font-size: 1rem; background: var(--surface-alt); border-radius: 8px; padding: 6px 12px; overflow-x: auto; }
+.nc-meta      { font-size: 0.9rem; color: var(--text-secondary); line-height: 1.5; }
+
+/* ── Phone: one column, the calculator fills the first screen; the result comes right under it ── */
+@media (max-width: 700px) {
+  .nc-title { font-size: 1.15rem; margin-bottom: 8px; }
+  .nc-calc, .nc-calc.has-result { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto; flex: none; }
+  .nc-inputs { min-height: calc(100dvh - 59px - 70px); }
+  .nc-group { grid-template-columns: 1fr; gap: 6px; }
+  .nc-calc .nc-seg-btn { font-size: 1rem; min-height: 52px; }
+  .nc-calc-btn { padding: 0 22px; }
+  .nc-curve-box { min-height: 143px; }
+  /* phone: the curve spans the full width, so the button sits under it (left) instead of over it */
+  .nc-inputs > .nc-curve-toggle { position: static; align-self: flex-end; }
+  /* curve hidden on a phone: taller buttons, but no bigger text (narrow screen) */
+  .nc-calc.curve-hidden .nc-seg-btn     { font-size: 1.05rem; min-height: clamp(56px, 9vh, 80px); }
+  .nc-calc.curve-hidden .nc-field input { font-size: 2rem; }
+  .nc-calc.curve-hidden .nc-calc-btn    { font-size: 1.3rem; padding: 0 22px; }
+  .nc-calc.curve-hidden .nc-sign-btn    { width: 58px; }
+  .nc-output { scroll-margin-top: 70px; }
+}
+
+/* ════ Game "מצא בטבלה" — fills the screen; only the table scrolls ════ */
+.ng-start {
+  margin: auto;
+  max-width: 560px;
+  text-align: center;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-md);
+  padding: 36px 28px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+}
+.ng-start-icon  { font-size: 3rem; line-height: 1; }
+.ng-start-intro { color: var(--text-secondary); font-size: 1.05rem; line-height: 1.7; }
+.ng-big-btn     { padding: 14px 40px; font-size: 1.3rem; }
+.ng-end-score   { font-size: 2.4rem; font-weight: 700; color: var(--subject-normal-dark); }
+.ng-end-best    { font-size: 1.1rem; color: var(--text-secondary); }
+
+/* menu: timed game + practice games */
+.ng-menu { max-width: 680px; width: 100%; padding: 24px; gap: 12px; max-height: 100%; overflow-y: auto; }
+.ng-menu .ng-start-intro { font-size: 0.98rem; line-height: 1.6; margin: 0; }
+.ng-menu-sub { font-size: 1.1rem; margin: 6px 0 0; color: var(--text-secondary); }
+.ng-mode-list { display: flex; flex-direction: column; gap: 10px; width: 100%; }
+.ng-mode-card {
+  width: 100%;
+  display: flex; align-items: center; gap: 14px;
+  text-align: right;
+  font: inherit;
+  padding: 12px 16px;
+  background: var(--surface);
+  border: 2px solid var(--border);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s, transform 0.15s;
+}
+.ng-mode-card:hover { border-color: var(--subject-normal); background: var(--subject-normal-light); transform: translateX(-2px); }
+.ng-mode-icon { font-size: 1.8rem; line-height: 1; }
+.ng-mode-text { display: flex; flex-direction: column; gap: 2px; }
+.ng-mode-text b    { font-size: 1.1rem; color: var(--text-primary); }
+.ng-mode-text span { font-size: 0.95rem; color: var(--text-secondary); }
+.ng-mode-timed { border-color: var(--subject-normal); background: var(--subject-normal-light); }
+.ng-mode-timed .ng-mode-text b { font-size: 1.25rem; color: var(--subject-normal-dark); }
+
+/* practice: stats + exit instead of clock/lives; typed z answer */
+.ng-practice-stats { font-size: 1.2rem; text-align: center; color: var(--text-secondary); }
+.ng-practice-stats b { color: var(--subject-normal-dark); font-size: 1.4rem; }
+.ng-exit-btn {
+  font: inherit; font-weight: 700; padding: 6px 14px; cursor: pointer;
+  background: var(--surface-alt); border: 1px solid var(--border-hover); border-radius: var(--radius-sm);
+}
+.ng-exit-btn:hover { background: var(--subject-normal-light); }
+.ng-answer { flex-basis: 100%; }
+.ng-answer[hidden] { display: none; }
+.ng-answer input { font-size: 1.4rem; padding: 6px 12px; text-align: center; width: 0; /* flex:1 grows it; no intrinsic width pushing the card wider */ }
+.ng-answer .nc-calc-btn { font-size: 1.1rem; padding: 0 24px; }
+.ng-answer .nc-sign-btn { width: 50px; font-size: 1.3rem; }
+.ng-table.ng-pick-none .zt-cell { cursor: default; }
+.ng-table.ng-pick-none .zt-cell:hover { background: transparent; }
+
+.ng-game { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 10px; }
+.ng-top  { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 12px; }
+.ng-question,
+.ng-status {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-md);
+  padding: 12px 18px;
+}
+.ng-question { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.ng-prompt   { font-size: 1.15rem; font-weight: 700; color: var(--text-secondary); }
+.ng-value    { font-size: clamp(1.8rem, 4.5vh, 2.6rem); font-weight: 700; color: var(--subject-normal-dark); unicode-bidi: isolate; white-space: nowrap; }
+.ng-status   { display: flex; flex-direction: column; gap: 6px; justify-content: center; }
+.ng-time     { font-size: 1.8rem; font-weight: 700; text-align: center; line-height: 1; font-variant-numeric: tabular-nums; }
+.ng-timebar  { height: 10px; background: var(--surface-alt); border-radius: 6px; overflow: hidden; border: 1px solid var(--border); }
+.ng-timebar-fill { height: 100%; width: 100%; background: var(--subject-normal); transition: width 0.1s linear; }
+.ng-timebar-fill.ng-low { background: #cc2222; }
+.ng-meta     { display: flex; justify-content: space-between; align-items: center; font-size: 1rem; color: var(--text-secondary); }
+.ng-lives    { letter-spacing: 2px; }
+
+.ng-feedback {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  padding: 8px 16px; border-radius: var(--radius-sm); font-weight: 700; font-size: 1.05rem;
+}
+.ng-feedback[hidden] { display: none; }
+.ng-feedback .nc-calc-btn { padding: 8px 22px; font-size: 1.05rem; }
+.ng-feedback .nc-calc-btn[hidden] { display: none; }
+.ng-ok  { background: var(--state-correct-bg); color: var(--state-correct-text); border: 1px solid var(--state-correct-border); }
+.ng-bad { background: var(--state-wrong-bg);   color: var(--state-wrong-text);   border: 1px solid var(--state-wrong-border); }
+
+.ng-table-wrap { flex: 1; min-height: 0; overflow: auto; }
+.ng-section th {
+  background: var(--subject-normal-dark);
+  color: #fff;
+  font-size: 1rem;
+  text-align: center;
+  padding: 6px;
+}
+.ng-table .zt-cell:hover { background: rgba(14,165,233,0.14); }
+/* שאלות "headers": בונים את z מהמסגרת — קודם כותרת עמודה, אחר כך כותרת שורה */
+.ng-step { flex-basis: 100%; font-size: 1.05rem; font-weight: 700; color: var(--subject-normal-dark); }
+.ng-step[hidden] { display: none; }
+.ng-step.ng-step-hint { color: var(--state-wrong-text); }
+.ng-table.ng-pick-col .zt-cell,
+.ng-table.ng-pick-row .zt-cell { cursor: default; }
+.ng-table.ng-pick-col .zt-cell:hover,
+.ng-table.ng-pick-row .zt-cell:hover { background: transparent; }
+.ng-table.ng-pick-col .zt-colhead,
+.ng-table.ng-pick-row .zt-rowhead { cursor: pointer; box-shadow: inset 0 0 0 2px var(--subject-normal); }
+.ng-table.ng-pick-col .zt-colhead:hover,
+.ng-table.ng-pick-row .zt-rowhead:hover { background: var(--subject-normal); color: #fff; }
+.ng-table .ng-correct { background: var(--state-correct-border); color: #fff; font-weight: 700; }
+.ng-table .ng-wrong   { background: var(--state-wrong-border);   color: #fff; font-weight: 700; }
+.ng-table .ng-reveal  { background: var(--state-reveal-border);  color: #000; font-weight: 700; box-shadow: inset 0 0 0 2px var(--state-reveal-text); }
+
+@media (max-width: 700px) {
+  .content.layout-fill.ng-page { height: calc(100dvh - 59px); }
+  .ng-top { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .ng-question, .ng-status { padding: 8px 12px; }
+  .ng-prompt { font-size: 1rem; }
+  .ng-status { flex-direction: row; align-items: center; gap: 10px; }
+  .ng-time { font-size: 1.4rem; min-width: 34px; }
+  .ng-timebar { flex: 1; }
+  .ng-meta { gap: 10px; }
+}
 
 /* ── Table ── */
+.zt-tabs { max-width: 420px; margin-bottom: 12px; }
+.zt-tabs .nc-seg-btn { font-size: 0.95rem; }
+
 .zt-table-wrap {
   overflow-x: auto;
   background: var(--surface);
@@ -116,7 +400,8 @@
 .zt-table thead th {
   position: sticky;
   top: 0;
-  background: var(--subject-normal-light);
+  z-index: 2;
+  background: #e3f3fc;   /* solid — rows scroll underneath it in the game */
   font-weight: 700;
 }
 /* z column stays visible while the table scrolls sideways on phones */
@@ -129,7 +414,7 @@
   font-weight: 700;
   border-right: 2px solid var(--border-hover);
 }
-.zt-corner { font-style: italic; z-index: 2; }
+.zt-corner { font-style: italic; z-index: 3 !important; }
 
 .zt-table tbody tr:nth-child(5n) td,
 .zt-table tbody tr:nth-child(5n) th { border-bottom: 2px solid var(--border-hover); }

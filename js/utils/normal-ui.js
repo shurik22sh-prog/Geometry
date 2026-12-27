@@ -36,7 +36,8 @@ const NormalUI = (() => {
 
   // side: 'left' צובע P(Z ≤ z), 'right' צובע P(Z ≥ z)
   // zText: טקסט התווית מתחת לקו (ברירת מחדל: 2 ספרות, או 3 כשיש ספרה שלישית, כמו 1.645; '' = רק "z")
-  function curveSvg(z, { side = 'left', zText } = {}) {
+  // legend: 'phi' → "Φ(z)" / "1 − Φ(z)" (טבלת Z);  'p' → "P(Z ≤ z)" / "P(Z ≥ z)" (מחשבון, בלי Φ)
+  function curveSvg(z, { side = 'left', zText, legend = 'phi' } = {}) {
     const zc = Math.max(X_MIN, Math.min(X_MAX, z));
     const curve = curvePoints(X_MIN, X_MAX, 160).join(' ');
     const [from, to] = side === 'left' ? [X_MIN, zc] : [zc, X_MAX];
@@ -59,10 +60,31 @@ const NormalUI = (() => {
         ${ticks}
         <line x1="${px(zc)}" y1="${BASE_Y}" x2="${px(zc)}" y2="${(py(zc) - 14).toFixed(1)}" class="zt-zline"/>
         <text x="${px(zc)}" y="${BASE_Y + 44}" class="zt-zlabel">${label === '' ? 'z' : `z = ${label}`}</text>
-        <text x="${PAD_X}" y="26" class="zt-legend zt-legend-left ${leftCls}">Φ(z) = ${fmtP(phi)}</text>
-        <text x="${W - PAD_X}" y="26" class="zt-legend zt-legend-right ${rightCls}">1 − Φ(z) = ${fmtP(1 - phi)}</text>
+        <text x="${PAD_X}" y="26" class="zt-legend zt-legend-left ${leftCls}">${legend === 'p' ? 'P(Z ≤ z)' : 'Φ(z)'} = ${fmtP(phi)}</text>
+        <text x="${W - PAD_X}" y="26" class="zt-legend zt-legend-right ${rightCls}">${legend === 'p' ? 'P(Z ≥ z)' : '1 − Φ(z)'} = ${fmtP(1 - phi)}</text>
       </svg>`;
   }
 
-  return { curveSvg, parseNumber, fmtP, fmtPct, fmtZ, math, minus };
+  // ── טבלת Z (משותפת לדף הטבלה ולמשחק) ──
+  // cfg = NORMAL_DIST.zTable. כל תא: data-zh = z במאיות (196 ⇐ 1.96, −196 ⇐ −1.96).
+  function zTableHeadRow(cfg) {
+    const head = Array.from({ length: cfg.colCount }, (_, c) =>
+      `<th class="zt-colhead" data-col="${c}">0.0${c}</th>`).join('');
+    return `<tr><th class="zt-corner">z</th>${head}</tr>`;
+  }
+
+  // שורות הטבלה לסימן אחד: sign = 1 → 0.0 … rowMax;  sign = −1 → −0.0 … −rowMax (מאפס והלאה)
+  function zTableRows(cfg, sign) {
+    const rows = Math.round(cfg.rowMax / cfg.rowStep);
+    return Array.from({ length: rows + 1 }, (_, r) => {
+      const cells = Array.from({ length: cfg.colCount }, (_, c) => {
+        const zH = sign * (r * 10 + c);
+        return `<td class="zt-cell" data-zh="${zH}" data-row="${r}" data-col="${c}">${fmtP(NormalDist.tableValue(zH / 100))}</td>`;
+      }).join('');
+      const label = (sign < 0 ? '−' : '') + (r / 10).toFixed(1);
+      return `<tr data-row="${r}"><th class="zt-rowhead" data-row="${r}" data-sign="${sign}">${label}</th>${cells}</tr>`;
+    }).join('');
+  }
+
+  return { curveSvg, parseNumber, fmtP, fmtPct, fmtZ, math, minus, zTableHeadRow, zTableRows };
 })();
