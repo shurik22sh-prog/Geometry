@@ -22,7 +22,7 @@ Do **not** add implementation details, file paths, or architecture to README.md 
 
 ## Project Overview
 
-A Hebrew RTL single-page application for learning geometry (middle/high school level).
+A Hebrew RTL single-page application for learning math (middle/high school level). Two top-level **subjects**: geometry (everything below unless stated otherwise) and normal distribution (grade 11, 4 units) — see "Subjects".
 Stack: **HTML + CSS + Vanilla JavaScript only** — no frameworks, no build tools, no bundler.
 Routing: **hash-based** (`#/theorems/angles/2`) — browser back/forward works natively, every screen has a real URL.
 
@@ -55,6 +55,7 @@ css/
     theorems.css         ← category grid, theorem list, theorem detail
     definitions.css
     learning.css
+    normal.css           ← normal-distribution home + Z table
 js/
   data/
     definitions.js       ← DEFINITIONS object (sole source of truth)
@@ -62,14 +63,19 @@ js/
     game.js              ← GAME_QUESTIONS — currently unused; Game 1 builds its pool from ALL_THEOREMS directly (see "Learning Games")
     game2.js             ← GAME2_SCENARIOS for Learning Game 2 (true/false statements)
     game3.js             ← GAME3_QUESTIONS for Learning Game 3 (definition + theorems)
+    subjects.js          ← SUBJECTS – top-level subject cards on #/ (geometry, normal)
+    normal.js            ← NORMAL_DIST – texts/modules/table range for the normal-distribution subject
   core/
     parser.js            ← Parser: parseText, stripLinks, findDefinitionId
     router.js            ← Router: navigate, current, init
     modal.js             ← Modal: open, close, init
   utils/
     sound.js             ← SoundManager IIFE: playCorrect() / playWrong() via public/sounds/ (correct.wav, wrong.mp3)
+    normal-dist.js       ← NormalDist IIFE: pdf, cdf (Φ), invCdf, tableValue (Φ rounded to 4 places), prob(z, side), zFor(p, side)
+    normal-ui.js         ← NormalUI IIFE: curveSvg(z, {side, zText}), parseNumber, fmtP/fmtPct/fmtZ, math (shared by Z table + calculator)
   pages/
-    home.js              ← PageHome
+    subjects.js          ← PageSubjects – subject picker (#/)
+    home.js              ← PageHome – geometry home (#/geometry)
     theorems-menu.js     ← PageTheoremsMenu
     theorem-list.js      ← PageTheoremList (also exports renderItems, reused by subcat pages)
     triangle-subcats.js  ← PageTriangleSubcats – sub-category buttons + full item list
@@ -77,7 +83,10 @@ js/
     theorem-detail.js    ← PageTheoremDetail + DIAGRAM_RENDERERS registry
     definitions-list.js  ← PageDefinitionsList
     definition-detail.js ← PageDefinitionDetail (also uses DIAGRAM_RENDERERS)
-    learning.js          ← PageLearning – two interactive games (see "Learning Games")
+    learning.js          ← PageLearning – three interactive games (see "Learning Games")
+    normal-home.js       ← PageNormalHome – normal-distribution home (#/normal)
+    z-table.js           ← PageZTable – interactive Z table (#/normal/z-table)
+    normal-calculator.js ← PageNormalCalculator – probability calculator (#/normal/calculator)
   main.js                ← init, route dispatcher, header updates
   geometry/
     engine.js            ← Geo IIFE – pure math (points, lines, intersections, arcs)
@@ -131,7 +140,11 @@ Hash-based: `window.location.hash`. Format: `#/section/sub/index`
 
 | URL                              | Screen              |
 |----------------------------------|---------------------|
-| `#/` (empty)                     | Home                |
+| `#/` (empty)                     | Subject picker      |
+| `#/geometry`                     | Geometry home       |
+| `#/normal`                       | Normal-distribution home |
+| `#/normal/z-table`               | Interactive Z table |
+| `#/normal/calculator`            | Probability calculator (z ↔ p) |
 | `#/theorems`                     | Theorems menu       |
 | `#/theorems/all`                 | All theorems list   |
 | `#/theorems/:category`           | Category list, or sub-category buttons if the category has `subcats` |
@@ -216,6 +229,24 @@ Do **not** use the unused `specialLinks` field pattern; use standard `@id@` synt
 **Sound**: all games call `SoundManager.playCorrect()` on a correct answer and `SoundManager.playWrong()` on a wrong one (`js/utils/sound.js`; assets `public/sounds/correct.wav`, `public/sounds/wrong.mp3`).
 
 **Game text formatting**: answer text goes through `plainText()` (strip `@links@`/`*bold*`) → `Parser.parseFormulas()` (`{a/b}` fractions and `~…~` spans). `truncate()` cuts the *plain* text first and only then converts formulas, so a cut can never slice generated HTML. Inside `.game-option` / `.game2-stmt`, fractions use `color: inherit` (not the blue used on theorem pages).
+
+## Subjects
+
+`SUBJECTS` (`js/data/subjects.js`) drives the picker on `#/`. Geometry pages **keep their original URLs** (`#/theorems/…`, `#/definitions/…`, `#/learning/…`) so existing links never break — only the geometry home moved from `#/` to `#/geometry`. The breadcrumb in `main.js` prefixes those sections with the "גאומטריה" crumb. A new subject = an entry in `SUBJECTS`, a data file, its pages under its own first URL segment, and a `--subject-<key>` color in `base.css`.
+
+### Normal distribution — Z table
+
+- Values are **computed, not stored**: `NormalDist.tableValue(z)` = Φ(z) rounded to 4 places (Marsaglia series, ~1e-15 accuracy). They match the printed tables (Φ(1.96)=0.9750, Φ(1.64)=0.9495, Φ(2.33)=0.9901…). Don't hardcode a values table.
+- Range comes from `NORMAL_DIST.zTable` (`rowMax: 3.4`, 10 columns → z = 0.00…3.49).
+- `PageZTable` keeps z as an integer in hundredths (`data-zh="196"`) to avoid float rounding. Negative z → highlights |z| and explains Φ(−z) = 1 − Φ(z). Reverse lookup (probability → z) picks the closest cell; on an exact tie (e.g. 0.95 between 1.64/1.65) it shows the average (1.645).
+- Math strings use `.zt-math` (`dir="ltr"`, `unicode-bidi: isolate`); the table wrapper is `dir="ltr"` with a sticky z column so it scrolls correctly on phones.
+
+### Normal distribution — calculator
+
+- Uses the **exact function**, not the rounded table: `NormalDist.prob(z, side)` (`'left'` = Φ(z), `'right'` = 1 − Φ(z)) and `NormalDist.zFor(p, side)` (right side inverts 1 − p). Keep the left/right logic in `NormalDist`, not in the page, so it stays testable in Node.
+- Three toggles (texts in `NORMAL_DIST.calculator`): mode `z2p`/`p2z`, side `left`/`right`, input unit `prob`/`pct` (unit shown only in `p2z`). Output always gives both probability (4 places) and percent (2 places), the calculation steps, and the unrounded value.
+- z exactly between two table cells (e.g. 5% → 1.6449) shows a note recommending the school convention `z ≈ 1.645`.
+- Verified by a Node test: full grid z = −3.49…3.49 vs an independent `math.erf` reference (max error ~7e-16), printed-table values, inverse lookups (probability and percent, both sides) and round-trips — all match at 4 decimals.
 
 ## Definition modal
 

@@ -1,0 +1,152 @@
+/* css/pages/normal.css – נושא "התפלגות נורמלית": מסך הבית וטבלת Z */
+
+.normal-card { --card-accent: var(--subject-normal); }
+
+/* ── Top: curve + controls ── */
+.zt-top {
+  display: grid;
+  grid-template-columns: 1fr 300px;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+/* min-width: 0 — a long nowrap formula must scroll inside its box, not widen the page */
+.zt-top > * { min-width: 0; }
+
+.zt-curve-box,
+.zt-panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 14px;
+}
+
+.zt-svg { width: 100%; height: auto; display: block; }
+.zt-area   { fill: var(--subject-normal); fill-opacity: 0.28; }
+.zt-curve  { fill: none; stroke: #1a1a1a; stroke-width: 2.5; stroke-linejoin: round; }
+.zt-axis   { stroke: #1a1a1a; stroke-width: 1.5; }
+.zt-tick   { font-family: Assistant, sans-serif; font-size: 15px; fill: var(--text-secondary); text-anchor: middle; }
+.zt-zline  { stroke: #cc2222; stroke-width: 2.5; }
+.zt-zlabel { font-family: Assistant, sans-serif; font-size: 18px; font-weight: 700; fill: #cc2222; text-anchor: middle; }
+.zt-legend { font-family: Assistant, sans-serif; font-size: 17px; font-weight: 700; }
+.zt-legend-left  { text-anchor: start; }
+.zt-legend-right { text-anchor: end; }
+.zt-legend-on    { fill: var(--subject-normal-dark); }
+.zt-legend-off   { fill: var(--text-muted); font-weight: 400; }
+
+.zt-panel { display: flex; flex-direction: column; gap: 12px; }
+
+.zt-field { display: flex; flex-direction: column; gap: 4px; font-size: 0.9rem; color: var(--text-secondary); }
+.zt-field input {
+  font: inherit;
+  font-size: 1.1rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  padding: 8px 12px;
+  border: 1px solid var(--border-hover);
+  border-radius: var(--radius-sm);
+  background: #fff;
+  text-align: left;
+}
+.zt-field input:focus { outline: 2px solid var(--subject-normal); outline-offset: 1px; }
+
+.zt-result { border-top: 1px solid var(--border); padding-top: 10px; display: flex; flex-direction: column; gap: 6px; }
+.zt-math   { unicode-bidi: isolate; white-space: nowrap; }
+.zt-big    { font-size: 1.45rem; font-weight: 700; color: var(--subject-normal-dark); }
+.zt-line   { font-size: 0.95rem; }
+.zt-note   { font-size: 0.85rem; color: var(--text-secondary); line-height: 1.5; }
+
+/* ── Calculator ── */
+.nc-seg {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  padding: 4px;
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+}
+.nc-seg-btn {
+  font: inherit;
+  font-size: 0.85rem;
+  line-height: 1.3;
+  padding: 7px 6px;
+  border: none;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--text-secondary);
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  transition: background var(--transition), color var(--transition);
+}
+.nc-seg-btn:hover { background: var(--subject-normal-light); }
+.nc-seg-btn.active { background: var(--subject-normal); color: #fff; font-weight: 700; }
+.nc-seg-formula { font-size: 0.8rem; opacity: 0.85; unicode-bidi: isolate; }
+
+.nc-answer     { font-size: 1.45rem; font-weight: 700; color: var(--subject-normal-dark); line-height: 1.3; }
+.nc-answer-pct { font-size: 1.2rem; }
+.nc-steps      { font-size: 0.92rem; background: var(--subject-normal-light); border-radius: 8px; padding: 6px 8px; overflow-x: auto; }
+.nc-meta       { font-size: 0.85rem; color: var(--text-secondary); }
+.nc-error      { color: var(--state-wrong-text); }
+
+/* ── Table ── */
+.zt-table-wrap {
+  overflow-x: auto;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+
+.zt-table {
+  border-collapse: collapse;
+  width: 100%;
+  font-family: Assistant, sans-serif;
+  font-variant-numeric: tabular-nums;
+  font-size: 0.92rem;
+}
+
+.zt-table th,
+.zt-table td { padding: 5px 6px; text-align: center; border-bottom: 1px solid var(--border); }
+
+.zt-table thead th {
+  position: sticky;
+  top: 0;
+  background: var(--subject-normal-light);
+  font-weight: 700;
+}
+/* z column stays visible while the table scrolls sideways on phones */
+.zt-rowhead,
+.zt-corner {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  background: #e3f3fc;
+  font-weight: 700;
+  border-right: 2px solid var(--border-hover);
+}
+.zt-corner { font-style: italic; z-index: 2; }
+
+.zt-table tbody tr:nth-child(5n) td,
+.zt-table tbody tr:nth-child(5n) th { border-bottom: 2px solid var(--border-hover); }
+
+.zt-cell { cursor: pointer; transition: background 0.12s; }
+
+.zt-table .zt-hover    { background: rgba(14,165,233,0.10); }
+.zt-table .zt-sel-axis { background: var(--subject-normal); color: #fff; }
+.zt-table .zt-selected {
+  background: var(--subject-normal);
+  color: #fff;
+  font-weight: 700;
+  box-shadow: inset 0 0 0 2px var(--subject-normal-dark);
+}
+
+@media (max-width: 700px) {
+  .zt-top { grid-template-columns: 1fr; }
+  .zt-table { font-size: 0.8rem; }
+  .zt-table th, .zt-table td { padding: 4px 3px; }
+}

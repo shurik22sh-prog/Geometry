@@ -45,8 +45,22 @@ function updateHeader(parts) {
   if (parts.length === 0) { breadcrumb.innerHTML = ''; return; }
 
   const crumbs = [];
+  const subjectTitle = key => SUBJECTS.find(s => s.key === key)?.title ?? key;
 
-  if (section === 'theorems') {
+  // Geometry pages keep their original URLs (#/theorems, #/definitions, #/learning)
+  // but sit under the "גאומטריה" subject in the breadcrumb.
+  if (['theorems', 'definitions', 'learning'].includes(section)) {
+    crumbs.push({ label: subjectTitle('geometry'), path: '/geometry' });
+  }
+
+  if (section === 'geometry') {
+    crumbs.push({ label: subjectTitle('geometry'), path: null });
+  } else if (section === 'normal') {
+    crumbs.push({ label: subjectTitle('normal'), path: sub ? '/normal' : null });
+    if (sub) {
+      crumbs.push({ label: NORMAL_DIST.modules.find(m => m.key === sub)?.title ?? sub, path: null });
+    }
+  } else if (section === 'theorems') {
     crumbs.push({ label: 'משפטים', path: '/theorems' });
     if (sub) {
       const hasSub = THEOREMS[sub]?.subcats;
@@ -93,7 +107,13 @@ function onRouteChange() {
   updateHeader(parts);
 
   if (!section) {
+    PageSubjects.render(el);
+  } else if (section === 'geometry') {
     PageHome.render(el);
+  } else if (section === 'normal') {
+    if      (sub === 'z-table')    PageZTable.render(el);
+    else if (sub === 'calculator') PageNormalCalculator.render(el);
+    else                           PageNormalHome.render(el);
   } else if (section === 'theorems') {
     if (!sub) {
       PageTheoremsMenu.render(el);
@@ -117,7 +137,7 @@ function onRouteChange() {
   } else if (section === 'learning') {
     PageLearning.render(el, sub);
   } else {
-    PageHome.render(el);
+    PageSubjects.render(el);
   }
 
   triggerTransition(el);

@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>גאומטריה — לומדים חכם</title>
+  <title>לומדים חכם — גאומטריה והתפלגות נורמלית</title>
 
   <link rel="stylesheet" href="css/base.css">
   <link rel="stylesheet" href="css/layout.css">
@@ -12,6 +12,7 @@
   <link rel="stylesheet" href="css/pages/theorems.css">
   <link rel="stylesheet" href="css/pages/definitions.css">
   <link rel="stylesheet" href="css/pages/learning.css">
+  <link rel="stylesheet" href="css/pages/normal.css">
 </head>
 <body>
 <div class="bg-canvas" aria-hidden="true">
@@ -28,7 +29,7 @@
       </svg>
       חזרה
     </button>
-    <div class="logo">גאומטריה<span>.</span></div>
+    <div class="logo">לומדים חכם<span>.</span></div>
     <nav class="breadcrumb" id="breadcrumb"></nav>
   </header>
   <main class="content" id="main-content"></main>
@@ -47,6 +48,8 @@
 </div>
 
 <!-- Data -->
+<script src="js/data/subjects.js"></script>
+<script src="js/data/normal.js"></script>
 <script src="js/data/definitions.js"></script>
 <script src="js/data/theorems.js"></script>
 <script src="js/data/game.js"></script>
@@ -209,8 +212,11 @@
 
 <!-- Utils -->
 <script src="js/utils/sound.js"></script>
+<script src="js/utils/normal-dist.js"></script>
+<script src="js/utils/normal-ui.js"></script>
 
 <!-- Pages -->
+<script src="js/pages/subjects.js"></script>
 <script src="js/pages/home.js"></script>
 <script src="js/pages/theorems-menu.js"></script>
 <script src="js/pages/theorem-list.js"></script>
@@ -220,6 +226,9 @@
 <script src="js/pages/definitions-list.js"></script>
 <script src="js/pages/definition-detail.js"></script>
 <script src="js/pages/learning.js"></script>
+<script src="js/pages/normal-home.js"></script>
+<script src="js/pages/z-table.js"></script>
+<script src="js/pages/normal-calculator.js"></script>
 
 <!-- App init -->
 <script src="js/main.js"></script>
