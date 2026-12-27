@@ -71,8 +71,8 @@ js/
     modal.js             ← Modal: open, close, init
   utils/
     sound.js             ← SoundManager IIFE: playCorrect() / playWrong() via public/sounds/ (correct.wav, wrong.mp3)
-    normal-dist.js       ← NormalDist IIFE: pdf, cdf (Φ), invCdf, tableValue (Φ rounded to 4 places), prob(z, side), zFor(p, side)
-    normal-ui.js         ← NormalUI IIFE: curveSvg(z, {side, zText, legend}), zTableHeadRow/zTableRows, parseNumber, fmtP/fmtPct/fmtZ, math (shared by Z table, calculator, game)
+    normal-dist.js       ← NormalDist IIFE: pdf, cdf (Φ), invCdf, tableValue (Φ rounded to 4 places), prob(z, side), zFor(p, side), solveZScore
+    normal-ui.js         ← NormalUI IIFE: curveSvg(z, {side, zText, legend}), zTableHeadRow/zTableRows, parseNumber, fmtP/fmtPct/fmtZ/fmtNum, math, segGroup/bindSegGroups/resultRow/flipSign (shared by Z table, calculator, z-score page, game)
   pages/
     subjects.js          ← PageSubjects – subject picker (#/)
     home.js              ← PageHome – geometry home (#/geometry)
@@ -87,6 +87,7 @@ js/
     normal-home.js       ← PageNormalHome – normal-distribution home (#/normal)
     z-table.js           ← PageZTable – interactive Z table (#/normal/z-table)
     normal-calculator.js ← PageNormalCalculator – probability calculator (#/normal/calculator)
+    normal-zscore.js     ← PageNormalZScore – z-score formula solver (#/normal/zscore)
     normal-game.js       ← PageNormalGame – timed "find it in the table" game (#/normal/game)
   main.js                ← init, route dispatcher, header updates
   geometry/
@@ -146,6 +147,7 @@ Hash-based: `window.location.hash`. Format: `#/section/sub/index`
 | `#/normal`                       | Normal-distribution home |
 | `#/normal/z-table`               | Interactive Z table |
 | `#/normal/calculator`            | Probability calculator (z ↔ p) |
+| `#/normal/zscore`                | Z-score formula solver: find p, x, μ or σ |
 | `#/normal/game`                  | Game menu: timed game + three untimed practice games |
 | `#/normal/game/timed`            | Game: find it in the Z table against the clock |
 | `#/normal/game/:practiceKey`     | Practice game (no clock): `z2p`, `p2z`, `p2z-type` |
@@ -255,6 +257,14 @@ Do **not** use the unused `specialLinks` field pattern; use standard `@id@` synt
 - **No Φ anywhere in the calculator** (owner's request — students don't learn the symbol): steps use `P(Z ≤ z)` / `1 − P(Z ≤ z)`, and the curve gets `curveSvg(…, { legend: 'p' })`. The Z-table page keeps Φ (it's the table's own notation). Title is centered, no intro text.
 - z exactly between two table cells (e.g. 5% → 1.6449) shows a note recommending the school convention `z ≈ 1.645`.
 - Verified by a Node test: full grid z = −3.49…3.49 vs an independent `math.erf` reference (max error ~7e-16), printed-table values, inverse lookups (probability and percent, both sides) and round-trips — all match at 4 decimals.
+
+### Normal distribution — z-score formula "נוסחת ציון התקן"
+
+- `#/normal/zscore` (`PageNormalZScore`, texts in `NORMAL_DIST.zscore`). The student picks the unknown — `p` / `x` / `mu` / `sigma` — and enters the other three; side `left` = P(X ≤ x), `right` = P(X ≥ x); a given probability can be entered as probability or percent (`NORMAL_DIST.probUnits`, shared with the calculator; each unit carries its own `error`).
+- Math lives in `NormalDist.solveZScore(find, v, side, table = false)` (pure, Node-testable): exact function by default; `table: true` rounds z to 2 places and uses the 4-place table value. Finding σ can be impossible — it returns `error`: `needAbove` / `needBelow` (x on the wrong side of μ for that probability), `zZero` (p = 0.5 but x ≠ μ), `sigmaAny` (p = 0.5 and x = μ), `xEqualsMu` (x = μ but p ≠ 0.5); messages in `NORMAL_DIST.zscore.errors`.
+- Result: the answer (x/μ/σ rounded to 2 places; probability to 4 + percent) as the main row, z, the substitution steps (z shown to 4 places in the substitution, no Φ), a "לפי הטבלה" line **only when** the table-style answer differs at the displayed precision, the unrounded value, and a small bell curve. Inside math strings use symbols (x, μ, σ), never Hebrew — mixed text flips in the LTR span.
+- Reuses the calculator's layout classes (`.nc-calc`, `.nc-inputs`, `.nc-seg`, `.nc-row` …) plus `.nz-*`. Shared form helpers are in `NormalUI`: `segGroup`, `bindSegGroups`, `resultRow`, `flipSign` (± button), `fmtNum` — use them, don't copy them into a page.
+- Tested in Node: textbook cases, table rounding, all error cases, and round trips p ↔ x/μ/σ over a grid of μ, σ, z and both sides (2000 checks).
 
 ### Normal distribution — game "מצא בטבלה"
 

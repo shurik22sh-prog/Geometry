@@ -15,8 +15,53 @@ const NormalUI = (() => {
   const fmtPct = p => (p * 100).toFixed(2) + '%';
   const fmtZ   = (z, digits = 2) => minus(z.toFixed(digits));
 
+  // מספר כללי (ממוצע, סטיית תקן, ערך): עד 4 ספרות אחרי הנקודה, בלי אפסים מיותרים
+  const fmtNum = (v, digits = 4) => minus(String(+v.toFixed(digits)));
+
   // מחרוזת מתמטית מבודדת משמאל לימין בתוך טקסט עברי
   const math = s => `<span class="zt-math" dir="ltr">${s}</span>`;
+
+  // ── רכיבי טופס משותפים (מחשבון ונוסחת ציון התקן) ──
+  // קבוצת כפתורי בחירה; options = [{ key, label, formula? }]
+  function segGroup(name, options, active) {
+    return `
+      <div class="nc-seg" role="radiogroup" data-group="${name}">
+        ${options.map(o => `
+          <button type="button" class="nc-seg-btn${o.key === active ? ' active' : ''}"
+                  role="radio" aria-checked="${o.key === active}" data-key="${o.key}">
+            ${o.label}${o.formula ? `<span class="nc-seg-formula" dir="ltr">${o.formula}</span>` : ''}
+          </button>`).join('')}
+      </div>`;
+  }
+
+  // מחבר את כל קבוצות הבחירה בתוך root: מעדכן state[name] ואת הסימון, וקורא ל-onChange(name) רק כשמשהו השתנה
+  function bindSegGroups(root, state, onChange) {
+    root.querySelectorAll('.nc-seg').forEach(group => {
+      group.addEventListener('click', e => {
+        const btn = e.target.closest('.nc-seg-btn');
+        if (!btn) return;
+        const name = group.dataset.group;
+        if (state[name] === btn.dataset.key) return;
+        state[name] = btn.dataset.key;
+        group.querySelectorAll('.nc-seg-btn').forEach(b => {
+          const on = b === btn;
+          b.classList.toggle('active', on);
+          b.setAttribute('aria-checked', on);
+        });
+        onChange(name);
+      });
+    });
+  }
+
+  // שורת תוצאה: תווית מימין, ערך גדול משמאל
+  const resultRow = (label, value, cls = '') =>
+    `<div class="nc-row ${cls}"><span class="nc-row-label">${label}</span><span class="nc-row-value" dir="ltr">${value}</span></div>`;
+
+  // כפתור ± (במקלדת המספרים בטלפון אין מינוס): מוסיף או מוריד מינוס בתחילת הקלט
+  function flipSign(s) {
+    const t = String(s).trim();
+    return /^[-−–]/.test(t) ? t.replace(/^[-−–]\s*/, '') : '−' + t;
+  }
 
   // "1.96", "‎−1.96", "1,96" → מספר; אחרת null
   function parseNumber(s) {
@@ -86,5 +131,9 @@ const NormalUI = (() => {
     }).join('');
   }
 
-  return { curveSvg, parseNumber, fmtP, fmtPct, fmtZ, math, minus, zTableHeadRow, zTableRows };
+  return {
+    curveSvg, parseNumber, fmtP, fmtPct, fmtZ, fmtNum, math, minus,
+    segGroup, bindSegGroups, resultRow, flipSign,
+    zTableHeadRow, zTableRows,
+  };
 })();

@@ -226,6 +226,29 @@
 .nc-steps     { font-size: 1rem; background: var(--surface-alt); border-radius: 8px; padding: 6px 12px; overflow-x: auto; }
 .nc-meta      { font-size: 0.9rem; color: var(--text-secondary); line-height: 1.5; }
 
+/* ════ Z-score formula page (#/normal/zscore) — reuses the calculator layout (.nc-*) ════ */
+.nz-head { display: flex; align-items: center; justify-content: center; gap: 10px 18px; flex-wrap: wrap; margin-bottom: 12px; }
+.nz-head .nc-title { margin: 0; }
+.nz-formula {
+  display: inline-flex; align-items: center; gap: 8px;
+  font-family: Assistant, sans-serif; font-weight: 700; font-size: 1.25rem;
+  color: var(--subject-normal-dark); background: var(--subject-normal-light);
+  padding: 4px 16px; border-radius: 999px;
+}
+.nz-frac { display: inline-flex; flex-direction: column; align-items: center; line-height: 1.15; font-size: 0.92em; }
+.nz-frac > span:first-child { border-bottom: 2px solid currentColor; padding: 0 4px; }
+/* no curve in the inputs card: the calculator block sits centered, gaps stay normal */
+.nz-calc .nc-inputs   { justify-content: center; }
+.nz-calc .nc-controls { flex: none; }
+.nz-find .nc-seg { grid-template-columns: repeat(4, 1fr); }
+.nz-calc.has-result .nz-find .nc-seg { grid-template-columns: 1fr 1fr; }   /* narrower card next to the result */
+.nz-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
+.nz-field[hidden] { display: none; }
+.nz-calc-btn { width: 100%; padding: clamp(10px, 1.8vh, 16px); font-size: 1.4rem; }
+.nz-curve { width: 100%; max-width: 420px; align-self: center; }
+.nz-curve .zt-svg { width: 100%; height: auto; display: block; }
+.nc-steps > div + div { margin-top: 4px; }
+
 /* ── Phone: one column, the calculator fills the first screen; the result comes right under it ── */
 @media (max-width: 700px) {
   .nc-title { font-size: 1.15rem; margin-bottom: 8px; }
@@ -243,6 +266,12 @@
   .nc-calc.curve-hidden .nc-calc-btn    { font-size: 1.3rem; padding: 0 22px; }
   .nc-calc.curve-hidden .nc-sign-btn    { width: 58px; }
   .nc-output { scroll-margin-top: 70px; }
+  .nz-find .nc-seg { grid-template-columns: 1fr 1fr; }
+  .nz-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }   /* two per row, so "חשב" stays on the first screen */
+  .nz-fields .nc-field input { font-size: 1.4rem; padding: 8px 10px; }
+  .nz-fields .nc-sign-btn { width: 40px; font-size: 1.2rem; }
+  .nz-fields .nc-input-row { gap: 6px; }
+  .nz-calc .nc-inputs { min-height: 0; }
 }
 
 /* ════ Game "מצא בטבלה" — fills the screen; only the table scrolls ════ */

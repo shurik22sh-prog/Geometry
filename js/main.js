@@ -115,6 +115,7 @@ function onRouteChange() {
   } else if (section === 'normal') {
     if      (sub === 'z-table')    PageZTable.render(el);
     else if (sub === 'calculator') PageNormalCalculator.render(el);
+    else if (sub === 'zscore')     PageNormalZScore.render(el);
     else if (sub === 'game')       PageNormalGame.render(el, idx);
     else                           PageNormalHome.render(el);
   } else if (section === 'theorems') {

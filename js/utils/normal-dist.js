@@ -53,5 +53,28 @@ const NormalDist = (() => {
     return side === 'right' ? invCdf(1 - p) : invCdf(p);
   }
 
-  return { pdf, cdf, invCdf, tableValue, prob, zFor };
+  // נוסחת ציון התקן: z = (x − μ) / σ.  find = הנעלם: 'p' | 'x' | 'mu' | 'sigma'
+  // v = { x, mu, sigma, p } (רק הידועים נדרשים); side: 'left' = P(X ≤ x), 'right' = P(X ≥ x)
+  // table = true: חישוב "כמו עם הטבלה" — z מעוגל ל-2 ספרות וההסתברות מעוגלת ל-4.
+  // מחזיר { z, p | x | mu | sigma } או { z, error } כשהנתונים לא מתיישבים (רק בחיפוש σ).
+  function solveZScore(find, v, side, table = false) {
+    const round2 = z => Math.round(z * 100) / 100;
+    if (find === 'p') {
+      let z = (v.x - v.mu) / v.sigma;
+      if (table) z = round2(z);
+      const c = table ? tableValue(z) : cdf(z);
+      return { z, p: side === 'right' ? 1 - c : c };
+    }
+    let z = zFor(v.p, side);
+    if (table) z = round2(z);
+    if (find === 'x')  return { z, x: v.mu + z * v.sigma };
+    if (find === 'mu') return { z, mu: v.x - z * v.sigma };
+    // σ = (x − μ) / z — צריך z ≠ 0, ו-x בצד הנכון של הממוצע (σ חיובית)
+    if (Math.abs(z) < 1e-12) return { z, error: v.x === v.mu ? 'sigmaAny' : 'zZero' };
+    const sigma = (v.x - v.mu) / z;
+    if (!(sigma > 0)) return { z, error: v.x === v.mu ? 'xEqualsMu' : (z > 0 ? 'needAbove' : 'needBelow') };
+    return { z, sigma };
+  }
+
+  return { pdf, cdf, invCdf, tableValue, prob, zFor, solveZScore };
 })();

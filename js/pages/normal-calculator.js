@@ -4,23 +4,9 @@
 // תוצאה מוצגת תמיד גם כהסתברות וגם באחוזים, ועם ערך לא-מעוגל לצורך בדיקה.
 
 const PageNormalCalculator = (() => {
-  const { fmtP, fmtPct, fmtZ, math, curveSvg, parseNumber } = NormalUI;
+  const { fmtP, fmtPct, fmtZ, math, curveSvg, parseNumber, segGroup, resultRow: row } = NormalUI;
   const HIDE_CURVE_KEY = 'normalCalcHideCurve';
-
-  function segGroup(name, options, active) {
-    return `
-      <div class="nc-seg" role="radiogroup" data-group="${name}">
-        ${options.map(o => `
-          <button type="button" class="nc-seg-btn${o.key === active ? ' active' : ''}"
-                  role="radio" aria-checked="${o.key === active}" data-key="${o.key}">
-            ${o.label}${o.formula ? `<span class="nc-seg-formula" dir="ltr">${o.formula}</span>` : ''}
-          </button>`).join('')}
-      </div>`;
-  }
-
-  // שורת תוצאה: תווית מימין, ערך גדול משמאל
-  const row = (label, value, cls = '') =>
-    `<div class="nc-row ${cls}"><span class="nc-row-label">${label}</span><span class="nc-row-value" dir="ltr">${value}</span></div>`;
+  const unitOf = key => NORMAL_DIST.probUnits.find(u => u.key === key);
 
   // ── z → הסתברות ──
   function z2p(z, side) {
@@ -89,7 +75,7 @@ const PageNormalCalculator = (() => {
         <div class="nc-inputs">
           <div class="nc-controls">
             <div class="nc-group"><div class="nc-group-label">${cfg.groupLabels.mode}</div>${segGroup('mode', cfg.modes, state.mode)}</div>
-            <div class="nc-group" id="nc-units" hidden><div class="nc-group-label">${cfg.groupLabels.unit}</div>${segGroup('unit', cfg.units, state.unit)}</div>
+            <div class="nc-group" id="nc-units" hidden><div class="nc-group-label">${cfg.groupLabels.unit}</div>${segGroup('unit', NORMAL_DIST.probUnits, state.unit)}</div>
             <div class="nc-group"><div class="nc-group-label">${cfg.groupLabels.side}</div>${segGroup('side', cfg.sides, state.side)}</div>
           </div>
           <label class="nc-field">
@@ -141,7 +127,7 @@ const PageNormalCalculator = (() => {
         label.textContent = cfg.zLabel;
         input.placeholder = cfg.zHint;
       } else {
-        const u = cfg.units.find(x => x.key === state.unit);
+        const u = unitOf(state.unit);
         label.textContent = u.label;
         input.placeholder = u.hint;
       }
@@ -162,12 +148,12 @@ const PageNormalCalculator = (() => {
       let r = null, error = null;
 
       if (input.value.trim() === '' || v === null) {
-        error = state.mode === 'z2p' ? cfg.errors.z : cfg.errors[state.unit];
+        error = state.mode === 'z2p' ? cfg.zError : unitOf(state.unit).error;
       } else if (state.mode === 'z2p') {
         r = z2p(v, state.side);
       } else {
         const p = state.unit === 'pct' ? +(v / 100).toPrecision(12) : v;
-        if (p <= 0 || p >= 1) error = cfg.errors[state.unit];
+        if (p <= 0 || p >= 1) error = unitOf(state.unit).error;
         else r = p2z(p, state.side, state.unit);
       }
 
@@ -189,31 +175,18 @@ const PageNormalCalculator = (() => {
       }
     }
 
-    el.querySelectorAll('.nc-seg').forEach(group => {
-      group.addEventListener('click', e => {
-        const btn = e.target.closest('.nc-seg-btn');
-        if (!btn) return;
-        const name = group.dataset.group;
-        if (state[name] === btn.dataset.key) return;
-        state[name] = btn.dataset.key;
-        group.querySelectorAll('.nc-seg-btn').forEach(b => {
-          const on = b === btn;
-          b.classList.toggle('active', on);
-          b.setAttribute('aria-checked', on);
-        });
-        if (name !== 'side') input.value = '';   // החלפת סוג הקלט מאפסת את השדה
-        syncInputLabel();
-        clearResult();
-        input.focus();
-      });
+    NormalUI.bindSegGroups(el, state, name => {
+      if (name !== 'side') input.value = '';   // החלפת סוג הקלט מאפסת את השדה
+      syncInputLabel();
+      clearResult();
+      input.focus();
     });
 
     input.addEventListener('input', clearResult);
     input.addEventListener('keydown', e => { if (e.key === 'Enter') calculate(); });
     calcBtn.addEventListener('click', calculate);
     signBtn.addEventListener('click', () => {
-      const t = input.value.trim();
-      input.value = /^[-−–]/.test(t) ? t.replace(/^[-−–]\s*/, '') : '-' + t;
+      input.value = NormalUI.flipSign(input.value);
       clearResult();
       input.focus();
     });

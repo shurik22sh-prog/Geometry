@@ -346,8 +346,7 @@ const PageNormalGame = (() => {
     $('#ng-check').addEventListener('click', checkTyped);
     inputEl.addEventListener('keydown', e => { if (e.key === 'Enter') checkTyped(); });
     $('#ng-sign').addEventListener('click', () => {
-      const s = inputEl.value.trim();
-      inputEl.value = /^[-−]/.test(s) ? s.replace(/^[-−]/, '') : '−' + s;
+      inputEl.value = NormalUI.flipSign(inputEl.value);
       inputEl.focus();
     });
 
