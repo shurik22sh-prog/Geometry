@@ -12,6 +12,47 @@ const PageLearning = (() => {
     return a;
   }
 
+  // Topic level of a theorem / Game 2 scenario source (THEOREM_LEVELS in game-levels.js).
+  function levelOf(categoryKey, subcat) {
+    return THEOREM_LEVELS.subcats[`${categoryKey}/${subcat}`] ?? THEOREM_LEVELS.categories[categoryKey];
+  }
+
+  // Level picker shared by all three games. The game area stays hidden until a level is chosen,
+  // then start(stage, level) runs the game inside it; "שנה רמה" hides the game and restores the picker.
+  function withLevelPicker(el, start) {
+    el.innerHTML = `
+      <div class="game-level-picker" id="game-level-picker">
+        <label class="game-level-label" for="game-level-select">בחר רמה כדי להתחיל</label>
+        <select class="game-level-select" id="game-level-select">
+          <option value="" disabled selected>בחר רמה…</option>
+          ${GAME_LEVELS.map(l => `<option value="${l.level}">${l.label}</option>`).join('')}
+        </select>
+      </div>
+      <div class="game-level-area" id="game-level-area" hidden>
+        <button class="game-change-level" id="game-change-level">שנה רמה</button>
+        <div id="game-stage"></div>
+      </div>
+    `;
+
+    const picker = el.querySelector('#game-level-picker');
+    const select = el.querySelector('#game-level-select');
+    const area   = el.querySelector('#game-level-area');
+    const stage  = el.querySelector('#game-stage');
+
+    select.addEventListener('change', () => {
+      picker.hidden = true;
+      area.hidden = false;
+      start(stage, Number(select.value));
+    });
+
+    el.querySelector('#game-change-level').addEventListener('click', () => {
+      area.hidden = true;
+      stage.innerHTML = '';
+      select.value = '';   // back to the placeholder, so re-choosing the same level fires `change`
+      picker.hidden = false;
+    });
+  }
+
   // Links/underscores stripped, no HTML yet — safe to measure/cut by character length.
   function plainText(text) {
     return Parser.stripLinks(text).replace(/_/g, ' ');
@@ -35,8 +76,10 @@ const PageLearning = (() => {
   // GAME 1 — "מה המשפט?" (identify theorem from diagram)
   // ════════════════════════════════════════════════════════════════════════════
 
-  function buildQuestions() {
-    const pool = ALL_THEOREMS.filter(t => t.diagram && DIAGRAM_RENDERERS[t.diagram]);
+  // Pool = theorems with a diagram, at or below the chosen level (distractors come from the same pool).
+  function buildQuestions(level) {
+    const pool = ALL_THEOREMS.filter(t => t.diagram && DIAGRAM_RENDERERS[t.diagram]
+                                       && levelOf(t.categoryKey, t.subcat) <= level);
     return shuffle(pool).map(correct => {
       const sameCat = pool.filter(t => t.categoryKey === correct.categoryKey && t !== correct);
       const otherCat = pool.filter(t => t.categoryKey !== correct.categoryKey);
@@ -47,7 +90,7 @@ const PageLearning = (() => {
     }).filter(Boolean);
   }
 
-  function renderResult(el, score, total, restart = () => startGame(el)) {
+  function renderResult(el, score, total, restart) {
     const pct = Math.round(score / total * 100);
     const msg = pct === 100 ? '!מושלם' : pct >= 70 ? 'כל הכבוד!' : 'כדאי לתרגל עוד';
     el.innerHTML = `
@@ -67,7 +110,7 @@ const PageLearning = (() => {
     el.querySelector('#game-restart').addEventListener('click', restart);
   }
 
-  function renderQuestion(el, questions, idx, score) {
+  function renderQuestion(el, questions, idx, score, restart) {
     const q = questions[idx];
     const total = questions.length;
     const diagramSvg = DIAGRAM_RENDERERS[q.diagramKey]
@@ -113,18 +156,18 @@ const PageLearning = (() => {
     });
 
     el.querySelector('#game-next').addEventListener('click', () => {
-      if (idx + 1 < total) renderQuestion(el, questions, idx + 1, score);
-      else renderResult(el, score, total);
+      if (idx + 1 < total) renderQuestion(el, questions, idx + 1, score, restart);
+      else renderResult(el, score, total, restart);
     });
   }
 
-  function startGame(el) {
-    const questions = buildQuestions();
+  function startGame(el, level) {
+    const questions = buildQuestions(level);
     if (!questions.length) {
       el.innerHTML = '<p style="text-align:center;color:var(--text-muted)">לא נמצאו שאלות</p>';
       return;
     }
-    renderQuestion(el, questions, 0, 0);
+    renderQuestion(el, questions, 0, 0, () => startGame(el, level));
   }
 
   // ════════════════════════════════════════════════════════════════════════════
@@ -137,7 +180,15 @@ const PageLearning = (() => {
     'game2-rectangle':      () => DiagramGame2Rectangle.render({}),
     'game2-right-triangle': () => DiagramGame2RightTriangle.render({}),
     'game2-rhombus':        () => DiagramGame2Rhombus.render({}),
+    // template-based (new diagrams use templates, not legacy files)
+    'game2-parallel':       () => scene('parallel-transversal', {
+                                    highlight: 'none', showLineLabels: false, showParallelMarks: true }),
+    'game2-triangle':       () => scene('triangle', {}),
+    'game2-midsegment':     () => scene('triangle', { midsegment: true }),
   };
+  function scene(templateKey, config) {
+    return SceneRenderer.render(TemplateRegistry.get(templateKey).build(config), {});
+  }
 
   function pickTheoremText(rawText) {
     const clean = cleanText(rawText);
@@ -145,8 +196,10 @@ const PageLearning = (() => {
     return parts[Math.floor(Math.random() * parts.length)].trim();
   }
 
-  function buildGame2Questions() {
-    return shuffle([...GAME2_SCENARIOS]).map(scenario => {
+  function buildGame2Questions(level) {
+    const scenarios = GAME2_SCENARIOS.filter(sc =>
+      levelOf(sc.correctSource.categoryKey, sc.correctSource.subcat) <= level);
+    return shuffle(scenarios).map(scenario => {
       const { categoryKey, subcat } = scenario.correctSource;
       const correctTheorems = THEOREMS[categoryKey].items
         .filter(t => t.subcat === subcat && t.diagram && DIAGRAM_RENDERERS[t.diagram]);
@@ -154,7 +207,8 @@ const PageLearning = (() => {
       if (!correctTheorems.length) return null;
 
       const totalCount = 8 + Math.floor(Math.random() * 8); // 8–15
-      const numFalse = Math.max(0, totalCount - correctTheorems.length);
+      // at least 3 false statements, even when a shape has many true ones (the general triangle has 10)
+      const numFalse = Math.max(3, totalCount - correctTheorems.length);
       const falseSubset = shuffle([...scenario.falseStatements]).slice(0, numFalse);
 
       const statements = shuffle([
@@ -191,7 +245,7 @@ const PageLearning = (() => {
     el.querySelector('#g2-restart').addEventListener('click', startGame2Fn);
   }
 
-  function renderGame2Question(el, questions, idx, totalScore) {
+  function renderGame2Question(el, questions, idx, totalScore, level) {
     const q = questions[idx];
     const total = questions.length;
     const diagramSvg = GAME2_RENDERERS[q.diagramKey]
@@ -267,13 +321,13 @@ const PageLearning = (() => {
     });
 
     el.querySelector('#g2-next').addEventListener('click', () => {
-      if (idx + 1 < total) renderGame2Question(el, questions, idx + 1, totalScore);
-      else renderGame2Result(el, totalScore.found, totalScore.total, () => startGame2(el));
+      if (idx + 1 < total) renderGame2Question(el, questions, idx + 1, totalScore, level);
+      else renderGame2Result(el, totalScore.found, totalScore.total, () => startGame2(el, level));
     });
   }
 
-  function startGame2(el) {
-    const questions = buildGame2Questions();
+  function startGame2(el, level) {
+    const questions = buildGame2Questions(level);
     if (!questions.length) {
       el.innerHTML = '<p style="text-align:center;color:var(--text-muted)">לא נמצאו שאלות</p>';
       return;
@@ -282,7 +336,7 @@ const PageLearning = (() => {
       found: 0,
       total: questions.reduce((s, q) => s + q.totalCorrect, 0),
     };
-    renderGame2Question(el, questions, 0, totalScore);
+    renderGame2Question(el, questions, 0, totalScore, level);
   }
 
   // ════════════════════════════════════════════════════════════════════════════
@@ -394,52 +448,16 @@ const PageLearning = (() => {
     });
   }
 
-  // Level picker → game. The game area stays hidden until a level is chosen; the pool is
-  // GAME3_QUESTIONS filtered to level <= chosen level. "שנה רמה" returns to the picker.
-  function startGame3(el) {
-    el.innerHTML = `
-      <div class="g3-level-picker" id="g3-level-picker">
-        <label class="g3-level-label" for="g3-level-select">בחר רמה כדי להתחיל</label>
-        <select class="g3-level-select" id="g3-level-select">
-          <option value="" disabled selected>בחר רמה…</option>
-          ${GAME3_LEVELS.map(l => `<option value="${l.level}">${l.label}</option>`).join('')}
-        </select>
-      </div>
-      <div class="g3-game" id="g3-game" hidden>
-        <button class="g3-change-level" id="g3-change-level">שנה רמה</button>
-        <div id="g3-stage"></div>
-      </div>
-    `;
-
-    const picker = el.querySelector('#g3-level-picker');
-    const select = el.querySelector('#g3-level-select');
-    const game   = el.querySelector('#g3-game');
-    const stage  = el.querySelector('#g3-stage');
-
-    select.addEventListener('change', () => {
-      const level = Number(select.value);
-      const pool = GAME3_QUESTIONS.filter(q => q.level <= level);
-      picker.hidden = true;
-      game.hidden = false;
-      renderGame3Question(stage, shuffle(pool), 0, 0);
-    });
-
-    el.querySelector('#g3-change-level').addEventListener('click', () => {
-      game.hidden = true;
-      stage.innerHTML = '';
-      select.value = '';   // back to the placeholder, so re-choosing the same level fires `change`
-      picker.hidden = false;
-    });
+  // Pool = GAME3_QUESTIONS whose level <= chosen level (each question stores its own level).
+  function startGame3(el, level) {
+    renderGame3Question(el, shuffle(GAME3_QUESTIONS.filter(q => q.level <= level)), 0, 0);
   }
 
   // ── Public render ────────────────────────────────────────────────────────────
   function render(el, moduleId) {
-    if (moduleId === '1') {
-      startGame(el);
-    } else if (moduleId === '2') {
-      startGame2(el);
-    } else if (moduleId === '3') {
-      startGame3(el);
+    const games = { 1: startGame, 2: startGame2, 3: startGame3 };
+    if (games[moduleId]) {
+      withLevelPicker(el, games[moduleId]);   // every game starts with the level choice
     } else {
       el.innerHTML = `
         <div class="placeholder-screen">

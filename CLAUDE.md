@@ -61,6 +61,7 @@ js/
     definitions.js       ← DEFINITIONS object (sole source of truth)
     theorems.js          ← THEOREMS + ALL_THEOREMS (sole source of truth)
     game.js              ← GAME_QUESTIONS — currently unused; Game 1 builds its pool from ALL_THEOREMS directly (see "Learning Games")
+    game-levels.js       ← GAME_LEVELS (level picker options) + THEOREM_LEVELS (topic → level) — shared by all three Learning Games
     game2.js             ← GAME2_SCENARIOS for Learning Game 2 (true/false statements)
     game3.js             ← GAME3_QUESTIONS for Learning Game 3 (definition + theorems)
     subjects.js          ← SUBJECTS – top-level subject cards on #/ (geometry, normal)
@@ -98,6 +99,7 @@ js/
     scene-renderer.js    ← SceneRenderer – converts a Scene → SVG string
     templates/           ← NEW approach: constraint-based geometry templates
       parallel-transversal.js ← ParallelTransversalTemplate; self-registers
+      triangle.js        ← TriangleTemplate (scalene triangle, optional midsegment); self-registers
     diagrams/            ← LEGACY: direct SVG builders (migrated one-by-one to templates)
       *.js               ← DiagramXxx IIFEs with build() + render()
       game2-*.js         ← standalone diagrams for Learning Game 2 (no theorem attached)
@@ -215,17 +217,21 @@ Do **not** use the unused `specialLinks` field pattern; use standard `@id@` synt
 
 `PageLearning` (`js/pages/learning.js`) implements three self-contained quiz games, routed via `#/learning/1`, `#/learning/2` and `#/learning/3`. Any other `moduleId` falls back to an "under construction" placeholder — this is intentional, not dead code to remove.
 
+**Level picker — every game starts with it** (owner's request): `withLevelPicker(el, start)` in `learning.js` shows only a `<select>` (options from `GAME_LEVELS` in `js/data/game-levels.js`: 1 = up to grade 8, 2 = up to grade 9, 3 = up to grade 10 / everything). Choosing a level hides the picker and calls `start(stage, level)`; the small "שנה רמה" button hides the game and restores the picker (select reset to its placeholder). "Play again" replays at the same level. Topic split (owner's definition): **level 1** = parallel lines/angles and triangles (basic definitions, congruence, similarity); **level 2** = right triangle and all quadrilaterals; **level 3** = circles. A question at a chosen level must not show *any* item (even a distractor) from a higher-level topic.
+- Games 1 and 2 derive the level from the theorem's topic: `levelOf(categoryKey, subcat)` reads `THEOREM_LEVELS` (`categories` + `subcats` overrides, e.g. `'triangles/right': 2`). Game 1 filters its pool (and therefore its distractors) to `level <= chosen`; Game 2 filters scenarios by their `correctSource`. Game 3 keeps an explicit `level` per question (it mixes definitions and theorems).
+- Game 2 level-1 scenarios: parallel lines + transversal (`angles`, no subcat), general triangle (`general`), midsegment (`midpoint`), isosceles; the other four are level 2. A new scenario's `falseStatements` must stay within its own topic. Each question shows at least 3 false statements (the general triangle has 10 true ones).
+
 **Game 1 — "מה המשפט?"** (identify the theorem from its diagram)
 - Question pool = every `ALL_THEOREMS` entry that has a `diagram` key present in `DIAGRAM_RENDERERS` — no separate data file, it's derived directly from `theorems.js`.
 - Each question shows one diagram with 4 candidate theorem texts (1 correct + 3 shuffled distractors, preferring same-category distractors first).
 
 **Game 2 — "אילו משפטים נכונים?"** (mark all true statements for a shown shape)
-- Driven by `GAME2_SCENARIOS` (`js/data/game2.js`) + standalone `game2-*.js` diagrams (`js/geometry/diagrams/game2-*.js`, rendered via the local `GAME2_RENDERERS` map in `learning.js` — separate from `DIAGRAM_RENDERERS` since these diagrams aren't attached to any theorem).
+- Driven by `GAME2_SCENARIOS` (`js/data/game2.js`) + standalone diagrams rendered via the local `GAME2_RENDERERS` map in `learning.js` (separate from `DIAGRAM_RENDERERS` since these diagrams aren't attached to any theorem). The first five are legacy `game2-*.js` files; newer ones are templates — `parallel-transversal` (`highlight: 'none'`, parallel marks) and `triangle` (`js/geometry/templates/triangle.js`, scalene, optional `midsegment` with ticks on the halves) — rendered through the local `scene(templateKey, config)` helper.
 - True statements are pulled live from `THEOREMS[correctSource.categoryKey].items` filtered by `correctSource.subcat` — **never hardcode the correct statement text in `game2.js`**, only `falseStatements`, so the game can't drift out of sync with the theorem data.
 - `pickTheoremText` splits on `וההפך:` and picks one clause at random, so a theorem's forward and converse phrasing both appear as distinct possible statements across plays.
 
 **Game 3 — "זהה את ההגדרה"** (pick the definition shown + all its relevant theorems)
-- **Level picker first**: the game opens with only a `<select>` (options come from `GAME3_LEVELS` in `game3.js`: 1 = up to grade 8, 2 = up to grade 9, 3 = up to grade 10 / everything). Choosing a level hides the picker, shows the game area and filters the pool to `q.level <= chosenLevel`; the small "שנה רמה" button hides the game and restores the picker (select reset to its placeholder). "Play again" replays the same filtered pool.
+- **Level**: uses the shared picker (above); the pool is `GAME3_QUESTIONS` filtered to `q.level <= chosenLevel`. "Play again" replays the same filtered pool.
 - Driven by `GAME3_QUESTIONS` (`js/data/game3.js`): `{ level, targetDefinitionId, definitionDistractors[], correctTheoremIds[], theoremDistractors[] }`. `level` is the *lowest* level at which the question appears; every level must keep at least one question. Topic split (owner's definition): **level 1** = parallel lines/angles and triangles (basic definitions, congruence, similarity); **level 2** = right triangle and all quadrilaterals; **level 3** = circles. A question must not contain *any* item (definition or theorem, **even as a distractor**) from a topic of a higher level than its own — e.g. no circle items below level 3, and no quadrilateral/right-triangle items (incl. `t20`–`t23`) in a level-1 question. Verify by classifying each id by `DEFINITIONS[id].cat` / `ALL_THEOREMS` `categoryKey`+`subcat`, not by trusting the `level` field. Definition ids are `DEFINITIONS` keys; theorem ids are `THEOREMS` item ids (`t15`, `q8`, `c20`…). The diagram is **not stored** — it comes from `DEFINITIONS[targetDefinitionId].diagram` via `DIAGRAM_RENDERERS`.
 - Left/right columns: definitions = radio buttons (single choice, shown by `title`), theorems = checkboxes. Each column is re-shuffled on every render. "בדוק תשובה" stays `disabled` until one radio **and** at least one checkbox are chosen.
 - Strict scoring: correct only if the right definition is chosen, **every** correct theorem is ticked, and **no** distractor theorem is ticked. After checking, options get `correct` / `wrong` / `revealed` (missed) classes.

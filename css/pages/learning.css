@@ -290,8 +290,8 @@
 .g2-next { flex: 1; }
 
 /* ===== GAME 3 ===== */
-/* Level picker: shown first; the game area (.g3-game) stays hidden until a level is chosen. */
-.g3-level-picker {
+/* Level picker: shown first; the game area (.game-level-area) stays hidden until a level is chosen. */
+.game-level-picker {
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -305,13 +305,13 @@
   box-shadow: var(--shadow-md);
   text-align: center;
 }
-.g3-level-label {
+.game-level-label {
   font-family: 'Frank Ruhl Libre', serif;
   font-size: 1.4rem;
   font-weight: 900;
   color: var(--text-primary);
 }
-.g3-level-select {
+.game-level-select {
   width: 100%;
   padding: 14px 16px;
   font-family: 'Assistant', sans-serif;
@@ -323,10 +323,10 @@
   cursor: pointer;
   transition: border-color var(--transition);
 }
-.g3-level-select:hover,
-.g3-level-select:focus { border-color: var(--accent); outline: none; }
+.game-level-select:hover,
+.game-level-select:focus { border-color: var(--accent); outline: none; }
 
-.g3-change-level {
+.game-change-level {
   margin-bottom: 14px;
   padding: 7px 16px;
   font-family: 'Assistant', sans-serif;
@@ -339,11 +339,11 @@
   cursor: pointer;
   transition: all var(--transition);
 }
-.g3-change-level:hover { border-color: var(--accent); color: var(--accent); }
+.game-change-level:hover { border-color: var(--accent); color: var(--accent); }
 
 /* Class rules above set `display`, which would override the hidden attribute. */
-.g3-level-picker[hidden],
-.g3-game[hidden] { display: none; }
+.game-level-picker[hidden],
+.game-level-area[hidden] { display: none; }
 
 /* DOM order = definitions column first, which RTL places on the right; theorems on the left. */
 .g3-columns {
