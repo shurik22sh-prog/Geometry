@@ -1,0 +1,218 @@
+/* css/pages/lets-learn.css — "בואו נלמד": questions in a row + the cards pages.
+   Question areas reuse the game classes from learning.css (.game-option, .game2-stmt, .g3-*). */
+
+.ll-page, .ll-round { max-width: 860px; margin: 0 auto; }
+
+/* Tier colors */
+.tier-none   { --tier: #d1d5db; --tier-bg: rgba(255,255,255,0.9); }
+.tier-bronze { --tier: #c27c3e; --tier-bg: #fbf1e7; }
+.tier-silver { --tier: #8b95a5; --tier-bg: #f1f3f7; }
+.tier-gold   { --tier: #d4a017; --tier-bg: #fdf6dc; }
+
+/* ── Page head (cards pages) ── */
+.ll-page-head { text-align: center; margin-bottom: 22px; }
+.ll-page-head h1 { font-family: 'Frank Ruhl Libre', serif; font-size: 1.9rem; margin-bottom: 6px; }
+.ll-page-head p  { color: var(--text-secondary); margin-bottom: 12px; }
+.ll-points {
+  display: inline-block;
+  font-weight: 800;
+  color: var(--gold);
+  background: var(--gold-light);
+  border-radius: 999px;
+  padding: 5px 16px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* "תרגל את הנושא הזה" */
+.ll-start {
+  display: block;
+  width: min(100%, 360px);
+  margin: 4px auto 14px;
+  padding: 16px;
+  font-family: 'Assistant', sans-serif;
+  font-size: 1.2rem;
+  font-weight: 800;
+  color: white;
+  background: var(--category-angles);
+  border: none;
+  border-radius: 16px;
+  cursor: pointer;
+  box-shadow: 0 5px 0 #0b8a62, 0 8px 20px rgba(16,185,129,0.30);
+  transition: transform 0.1s, box-shadow 0.1s;
+}
+.ll-start:active { transform: translateY(4px); box-shadow: 0 1px 0 #0b8a62; }
+.ll-hint { font-size: 0.85rem; color: var(--text-muted); margin-bottom: 12px; text-align: center; }
+
+/* ── Topic ── */
+.ll-topic {
+  border: 1px solid var(--border);
+  border-top: 3px solid var(--topic-color);
+  border-radius: var(--radius);
+  background: var(--surface);
+  padding: 16px;
+  margin-bottom: 16px;
+}
+.ll-topic-head { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+.ll-topic-icon {
+  width: 34px; height: 34px;
+  display: grid; place-items: center;
+  border-radius: 10px;
+  background: var(--topic-color);
+  color: white;
+  font-size: 1.2rem;
+  font-weight: 700;
+}
+.ll-topic-label { font-weight: 800; font-size: 1.05rem; flex: 1; }
+.ll-topic-count { font-size: 0.88rem; color: var(--text-muted); font-weight: 700; font-variant-numeric: tabular-nums; }
+
+.ll-bar {
+  display: flex;
+  height: 8px;
+  border-radius: 999px;
+  background: #eceef4;
+  overflow: hidden;
+}
+.ll-bar-part { background: var(--tier); }
+
+.ll-bar { margin-bottom: 10px; }
+.ll-not-in-path { font-size: 0.85rem; color: var(--text-muted); margin-bottom: 10px; }
+
+/* Topic rows on "הכרטיסיות שלי" are buttons */
+.ll-topic-row {
+  display: block;
+  width: 100%;
+  text-align: right;
+  font-family: 'Assistant', sans-serif;
+  color: var(--text-primary);
+  cursor: pointer;
+  transition: transform var(--transition), box-shadow var(--transition);
+}
+.ll-topic-row:hover { transform: translateY(-3px); box-shadow: var(--shadow-md); }
+.ll-topic-row .ll-bar, .ll-topic-row .ll-not-in-path { margin-bottom: 0; }
+.ll-topic-row .ll-not-in-path { margin-top: 8px; }
+
+/* ── Cards ── */
+.ll-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 10px;
+}
+.ll-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  text-align: right;
+  min-height: 108px;
+  padding: 10px 12px;
+  font-family: 'Assistant', sans-serif;
+  color: var(--text-primary);
+  background: var(--tier-bg);
+  border: 2px solid var(--tier);
+  border-radius: 14px;
+  cursor: pointer;
+  transition: transform var(--transition), box-shadow var(--transition);
+}
+.ll-card:hover { transform: translateY(-3px); box-shadow: var(--shadow-md); }
+.ll-card.tier-none { border-style: dashed; color: var(--text-secondary); }
+.ll-card-kind { font-size: 0.72rem; font-weight: 700; color: var(--text-muted); }
+.ll-card-title { font-size: 0.86rem; line-height: 1.4; flex: 1; }
+.ll-card-title .frac, .ll-card-title .frac-inline { color: inherit; }
+.ll-pips { display: flex; gap: 4px; }
+.ll-pip { width: 10px; height: 10px; border-radius: 50%; background: #e3e5ec; }
+.ll-pip.on { background: var(--tier); }
+
+.ll-reset {
+  display: block;
+  margin: 26px auto 0;
+  padding: 8px 18px;
+  font-family: 'Assistant', sans-serif;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+  background: none;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  cursor: pointer;
+}
+.ll-reset:hover { color: var(--state-wrong-text); border-color: var(--state-wrong-border); }
+
+/* ── Round ── */
+.ll-round-top { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
+.ll-top-btn {
+  padding: 6px 14px;
+  font-family: 'Assistant', sans-serif;
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.ll-top-btn:hover { border-color: var(--accent); color: var(--accent); }
+.ll-progress { flex: 1; height: 12px; border-radius: 999px; background: #e6e8f0; overflow: hidden; }
+.ll-progress-fill { height: 100%; background: var(--category-angles); border-radius: 999px; transition: width 0.4s ease; }
+.ll-round-points { font-weight: 800; color: var(--gold); font-variant-numeric: tabular-nums; min-width: 52px; text-align: left; }
+
+.ll-qmeta { display: flex; justify-content: center; margin-bottom: 14px; }
+.ll-practice-title { text-align: center; font-weight: 800; color: var(--topic-color); margin-bottom: 10px; }
+
+/* Note above the question after every batch — fades out by itself */
+.ll-banner {
+  text-align: center;
+  font-weight: 800;
+  border-radius: 14px;
+  padding: 10px 14px;
+  margin-bottom: 12px;
+  max-height: 120px;
+  overflow: hidden;
+  animation: ll-banner 5s ease forwards;
+}
+.ll-banner.score { background: var(--accent-light); color: var(--accent); }
+.ll-banner.new   { background: var(--category-angles); color: white; }
+@keyframes ll-banner {
+  0%   { opacity: 0; transform: translateY(-6px); }
+  8%   { opacity: 1; transform: none; }
+  80%  { opacity: 1; max-height: 120px; padding-top: 10px; padding-bottom: 10px; margin-bottom: 12px; }
+  100% { opacity: 0; max-height: 0; padding-top: 0; padding-bottom: 0; margin-bottom: 0; }
+}
+.ll-qtype {
+  font-size: 0.82rem;
+  font-weight: 800;
+  color: var(--accent);
+  background: var(--accent-light);
+  border-radius: 999px;
+  padding: 4px 12px;
+}
+
+.ll-statement {
+  font-family: 'Frank Ruhl Libre', serif;
+  font-size: 1.15rem;
+  line-height: 1.65;
+  text-align: center;
+  background: var(--surface-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 20px;
+  margin-bottom: 20px;
+}
+.ll-tf .game-option { text-align: center; font-size: 1.05rem; font-weight: 700; }
+
+.ll-feedback {
+  text-align: center;
+  font-weight: 700;
+  border-radius: 12px;
+  padding: 10px;
+  margin: 4px 0 14px;
+}
+.ll-feedback.success { background: var(--state-correct-bg); color: var(--state-correct-text); }
+.ll-feedback.fail    { background: var(--state-wrong-bg);   color: var(--state-wrong-text); }
+.ll-feedback[hidden] { display: none; }
+
+.ll-qbody .g3-check { margin-bottom: 12px; }
+
+@media (max-width: 600px) {
+  .ll-cards { grid-template-columns: repeat(2, 1fr); }
+  .ll-page-head h1 { font-size: 1.6rem; }
+  .ll-round-top .ll-top-btn { font-size: 0.8rem; padding: 6px 10px; }
+}

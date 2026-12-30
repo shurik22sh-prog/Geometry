@@ -55,6 +55,7 @@ css/
     theorems.css         ← category grid, theorem list, theorem detail
     definitions.css
     learning.css
+    lets-learn.css       ← "בואו נלמד" stream + cards pages (question areas reuse learning.css classes)
     normal.css           ← normal-distribution home + Z table
 js/
   data/
@@ -64,6 +65,7 @@ js/
     game-levels.js       ← GAME_LEVELS (level picker options) + THEOREM_LEVELS (topic → level) — shared by all three Learning Games
     game2.js             ← GAME2_SCENARIOS for Learning Game 2 (true/false statements)
     game3.js             ← GAME3_QUESTIONS for Learning Game 3 (definition + theorems)
+    lets-learn.js        ← LETS_LEARN – settings/texts for "בואו נלמד" (topics, tiers, unlock rule, question types)
     subjects.js          ← SUBJECTS – top-level subject cards on #/ (geometry, normal)
     normal.js            ← NORMAL_DIST – texts/modules/table range for the normal-distribution subject
   core/
@@ -72,6 +74,9 @@ js/
     modal.js             ← Modal: open, close, init
   utils/
     sound.js             ← SoundManager IIFE: playCorrect() / playWrong() via public/sounds/ (correct.wav, wrong.mp3)
+    quiz.js              ← Quiz IIFE: question building shared by the games and "בואו נלמד" (text helpers, diagrams, GAME2_RENDERERS, distractors, Game 2 statements)
+    quiz-ui.js           ← QuizUI IIFE: shared answer areas — choice, mark-all statements (Game 2), definition+theorems (Game 3)
+    cards.js             ← Cards IIFE: "בואו נלמד" cards, saved progress, unlocking, question batches (no DOM)
     normal-dist.js       ← NormalDist IIFE: pdf, cdf (Φ), invCdf, tableValue (Φ rounded to 4 places), prob(z, side), zFor(p, side), solveZScore
     normal-ui.js         ← NormalUI IIFE: curveSvg(z, {side, zText, legend}), zTableHeadRow/zTableRows, parseNumber, fmtP/fmtPct/fmtZ/fmtNum, math, segGroup/bindSegGroups/resultRow/flipSign (shared by Z table, calculator, z-score page, game)
   pages/
@@ -85,6 +90,7 @@ js/
     definitions-list.js  ← PageDefinitionsList
     definition-detail.js ← PageDefinitionDetail (also uses DIAGRAM_RENDERERS)
     learning.js          ← PageLearning – three interactive games (see "Learning Games")
+    lets-learn.js        ← PageLetsLearn – "בואו נלמד" question stream + cards pages (see "בואו נלמד")
     normal-home.js       ← PageNormalHome – normal-distribution home (#/normal)
     z-table.js           ← PageZTable – interactive Z table (#/normal/z-table)
     normal-calculator.js ← PageNormalCalculator – probability calculator (#/normal/calculator)
@@ -164,6 +170,10 @@ Hash-based: `window.location.hash`. Format: `#/section/sub/index`
 | `#/learning/2`                   | Learning Game 2 — select all true statements for a shape |
 | `#/learning/3`                   | Learning Game 3 — identify the definition shown + pick its relevant theorems |
 | `#/learning/:otherId`            | "Under construction" placeholder |
+| `#/learn`                        | "בואו נלמד" — questions in a row (main path) |
+| `#/learn/cards`                  | "הכרטיסיות שלי" — one row per topic |
+| `#/learn/cards/:topicKey`        | A topic's cards + "תרגל את הנושא הזה" |
+| `#/learn/practice/:topicKey`     | Questions in a row on that topic only |
 
 `Router.current()` returns decoded URL segments (handles Hebrew IDs via `decodeURIComponent`).
 
@@ -226,7 +236,7 @@ Do **not** use the unused `specialLinks` field pattern; use standard `@id@` synt
 - Each question shows one diagram with 4 candidate theorem texts (1 correct + 3 shuffled distractors, preferring same-category distractors first).
 
 **Game 2 — "אילו משפטים נכונים?"** (mark all true statements for a shown shape)
-- Driven by `GAME2_SCENARIOS` (`js/data/game2.js`) + standalone diagrams rendered via the local `GAME2_RENDERERS` map in `learning.js` (separate from `DIAGRAM_RENDERERS` since these diagrams aren't attached to any theorem). The first five are legacy `game2-*.js` files; newer ones are templates — `parallel-transversal` (`highlight: 'none'`, parallel marks) and `triangle` (`js/geometry/templates/triangle.js`, scalene, optional `midsegment` with ticks on the halves) — rendered through the local `scene(templateKey, config)` helper.
+- Driven by `GAME2_SCENARIOS` (`js/data/game2.js`) + standalone diagrams rendered via the `GAME2_RENDERERS` map in `js/utils/quiz.js` (`Quiz.game2Diagram`) (separate from `DIAGRAM_RENDERERS` since these diagrams aren't attached to any theorem). The first five are legacy `game2-*.js` files; newer ones are templates — `parallel-transversal` (`highlight: 'none'`, parallel marks) and `triangle` (`js/geometry/templates/triangle.js`, scalene, optional `midsegment` with ticks on the halves) — rendered through the `scene(templateKey, config)` helper there. The game screens' answer areas (choice, mark-all, definition+theorems) are `QuizUI` components shared with "בואו נלמד".
 - True statements are pulled live from `THEOREMS[correctSource.categoryKey].items` filtered by `correctSource.subcat` — **never hardcode the correct statement text in `game2.js`**, only `falseStatements`, so the game can't drift out of sync with the theorem data.
 - `pickTheoremText` splits on `וההפך:` and picks one clause at random, so a theorem's forward and converse phrasing both appear as distinct possible statements across plays.
 
@@ -241,6 +251,20 @@ Do **not** use the unused `specialLinks` field pattern; use standard `@id@` synt
 **Sound**: all games call `SoundManager.playCorrect()` on a correct answer and `SoundManager.playWrong()` on a wrong one (`js/utils/sound.js`; assets `public/sounds/correct.wav`, `public/sounds/wrong.mp3`).
 
 **Game text formatting**: answer text goes through `plainText()` (strip `@links@`/`*bold*`) → `Parser.parseFormulas()` (`{a/b}` fractions and `~…~` spans). `truncate()` cuts the *plain* text first and only then converts formulas, so a cut can never slice generated HTML. Inside `.game-option` / `.game2-stmt`, fractions use `color: inherit` (not the blue used on theorem pages).
+
+## "בואו נלמד"
+
+Owner's design (two parts):
+- **Main screen = questions in a row** (`#/learn`), no topic choice, **no level or topic shown**. Questions come in batches of `batchLength` (10); after each batch a short note fades in above the next question — `"8 מתוך 10 נכונות · +95 נקודות"` — and, when a new topic opened, `"מעולה! מעכשיו יהיו גם שאלות חדשות"` (never naming the topic). No stop/summary screen. `+N` is wrapped in `<bdi dir="ltr">` so it doesn't flip in Hebrew text.
+- **"הכרטיסיות שלי"** (button on the main screen): one row per topic → a topic's cards + **"תרגל את הנושא הזה"** (`#/learn/practice/:topicKey`), which asks only that topic's cards — **also a topic the path hasn't opened yet** (owner's choice); its options may come from earlier topics, never later ones. Practice doesn't show the "new questions" note.
+
+Every theorem and definition is a **card** (UI word: כרטיסייה); a correct answer about it fills it (tiers in `LETS_LEARN.tiers`: none → bronze 1 → silver 3 → gold 5 correct answers). **A wrong answer gives no points and takes nothing away** — it only marks the card `review` so it comes back sooner. Name, texts and every number live in `js/data/lets-learn.js`.
+- **Topics open cumulatively** (owner's order): ישרים וזוויות → + משולשים → + מרובעים **and the right triangle** (`triangles/right`, owner's choice) → + מעגלים. Topic of a theorem: `theoremTopics` (category + subcat override); of a definition: `definitionTopics` (first `cat` + overrides — `משולש_ישר_זווית` → quads). Next topic opens when `unlock.share` of the newest topic's cards reach `unlock.tier`. Unlocking is **computed from progress, never stored**.
+- **Main path: nothing from a locked topic may appear**, not even as a distractor (topic practice: nothing from a topic after the practiced one) — every builder in `Cards` filters by the `open` topic set; Game 3 questions are used only if every id in them is open (`game3Open`). Verified by generating 1500 questions per unlock level (and 1000 per practice topic) and classifying every shown item.
+- Question types (`LETS_LEARN.questionTypes`, builders in `Cards`): theorem from diagram (Game 1), true/false (true = a theorem clause → credits the card; false = a `falseStatements` line of the same shape/topic → points only), term from definition text, term from diagram, definition text from term (first sentence of the definition), shape statements (Game 2 — fully correct = all found, no wrong click → credits all the shape's theorems), definition + theorems (Game 3 — credits the definition and its correct theorems). At most 2 of the long Game 2/3 types per batch. True/false is skipped for a theorem whose topic has no `falseStatements` (circles today) — otherwise its answer would always be "true".
+- Card choice is weighted: unmastered and `review` cards, and the newest topic, come up more. `confusableDefinitions` pairs (one is a special case of the other, e.g. מלבן/ריבוע) are never distractors of each other.
+- **No content is copied**: questions read `THEOREMS`, `DEFINITIONS`, `GAME2_SCENARIOS`, `GAME3_QUESTIONS`, and the answer areas are the same `QuizUI` code the games use — a fix to the content or to how a question works applies to both.
+- Progress: `localStorage` `letsLearnProgress` = `{ points, cards: { 't:<id>' | 'd:<key>': { c, review? } } }` (try/catch), per device; "אפס התקדמות" clears it after `confirm()`. Points: `points.correct` + `streakBonus` from the `streakFrom`-th correct in a row.
 
 ## Subjects
 

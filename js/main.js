@@ -47,9 +47,9 @@ function updateHeader(parts) {
   const crumbs = [];
   const subjectTitle = key => SUBJECTS.find(s => s.key === key)?.title ?? key;
 
-  // Geometry pages keep their original URLs (#/theorems, #/definitions, #/learning)
+  // Geometry pages keep their original URLs (#/theorems, #/definitions, #/learning, #/learn)
   // but sit under the "גאומטריה" subject in the breadcrumb.
-  if (['theorems', 'definitions', 'learning'].includes(section)) {
+  if (['theorems', 'definitions', 'learning', 'learn'].includes(section)) {
     crumbs.push({ label: subjectTitle('geometry'), path: '/geometry' });
   }
 
@@ -85,6 +85,9 @@ function updateHeader(parts) {
     }
   } else if (section === 'learning') {
     crumbs.push({ label: sub ? `למידה ${sub}` : 'למידה', path: null });
+  } else if (section === 'learn') {
+    const more = PageLetsLearn.crumbs(sub, idx);
+    crumbs.push({ label: LETS_LEARN.title, path: more.length ? '/learn' : null }, ...more);
   }
 
   breadcrumb.innerHTML = crumbs.map(c =>
@@ -140,6 +143,8 @@ function onRouteChange() {
     else      PageDefinitionDetail.render(el, sub);
   } else if (section === 'learning') {
     PageLearning.render(el, sub);
+  } else if (section === 'learn') {
+    PageLetsLearn.render(el, sub, idx);
   } else {
     PageSubjects.render(el);
   }

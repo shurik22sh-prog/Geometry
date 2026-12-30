@@ -18,6 +18,11 @@ const PageHome = (() => {
           <div class="card-title">הגדרות בגאומטריה</div>
           <div class="card-desc">כל ההגדרות ועקרי המושגים עם שרטוטים</div>
         </div>
+        <div class="home-card lets-learn" data-nav="/learn">
+          <div class="card-icon">🃏</div>
+          <div class="card-title">${LETS_LEARN.title}</div>
+          <div class="card-desc">${LETS_LEARN.intro}</div>
+        </div>
         <div class="home-card learning" data-nav="/learning/1">
           <div class="card-icon">🧠</div>
           <div class="card-title">אני יודע?</div>

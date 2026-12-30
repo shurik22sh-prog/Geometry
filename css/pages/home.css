@@ -59,6 +59,7 @@
 
 .home-card.primary    { grid-column: 1 / -1; --card-accent: var(--accent); }
 .home-card.defs       { grid-column: 1 / -1; --card-accent: var(--gold); }
+.home-card.lets-learn { grid-column: 1 / -1; --card-accent: var(--category-angles); }
 .home-card.coming-soon { opacity: 0.4; cursor: default; pointer-events: none; }
 
 .card-icon  { font-size: 1.6rem; line-height: 1; flex-shrink: 0; margin-top: 2px; }
@@ -93,6 +94,6 @@
 
 @media (max-width: 600px) {
   .home-grid { grid-template-columns: 1fr; }
-  .home-card.primary, .home-card.defs { grid-column: auto; }
+  .home-card.primary, .home-card.defs, .home-card.lets-learn { grid-column: auto; }
   .home-hero h1 { font-size: 1.9rem; }
 }
