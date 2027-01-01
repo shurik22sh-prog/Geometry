@@ -161,9 +161,12 @@ const PageLetsLearn = (() => {
         ${banners}
         <div class="ll-qmeta"><span class="ll-qtype">${L.questionTypes[q.type].label}</span></div>
         <div class="ll-qbody">${questionBody(q)}</div>
-        <div class="ll-feedback" id="ll-feedback" hidden></div>
-        <button class="game-next-btn" id="ll-next" hidden>${T.next}</button>
+        <div class="ll-answer">
+          <div class="ll-feedback" id="ll-feedback" hidden></div>
+          <button class="game-next-btn" id="ll-next" hidden>${T.next}</button>
+        </div>
       </div>`;
+    el.classList.add('ll-fill');   // the question fills exactly one screen — "הבא" never needs scrolling
 
     if (topic) el.querySelector('#ll-exit').addEventListener('click', () => Router.navigate(`/learn/cards/${topic.key}`));
     else       el.querySelector('#ll-cards').addEventListener('click', () => Router.navigate('/learn/cards'));
