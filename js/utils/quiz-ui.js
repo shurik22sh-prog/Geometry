@@ -44,7 +44,9 @@ const QuizUI = (() => {
   }
 
   // onFind(found, needed) on each true statement found; onDone({ found, needed, wrongs }) once,
-  // when all true ones are found or the reveal button is pressed (the missed ones get `revealed`).
+  // when the reveal button is pressed (the missed ones get `revealed`). Each click is marked at once,
+  // but finding the last true statement does NOT end the question (owner's request): the student
+  // decides they're done — until then they can still pick a wrong one.
   function bindStatements(root, { onFind = () => {}, onDone }) {
     const buttons = [...root.querySelectorAll('.game2-stmt')];
     const reveal = root.querySelector('.game2-reveal-btn');
@@ -70,7 +72,6 @@ const QuizUI = (() => {
         found++;
         SoundManager.playCorrect();
         onFind(found, needed);
-        if (found === needed) setTimeout(finish, 300);
       } else {
         btn.classList.add('wrong');
         wrongs++;
