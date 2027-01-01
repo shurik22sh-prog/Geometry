@@ -78,10 +78,18 @@ const Quiz = (() => {
 
   // ── Game 2 — all true statements for a shape ─────────────────────────────────
   // The true statements come live from THEOREMS (never stored in game2.js).
+  // correctSource.only (optional) = the theorem ids that follow from the shape itself — an explicit
+  // list, so it counts even theorems without a diagram of their own; without it, the topic's theorems
+  // that have a diagram. correctSource.forwardOnly = never the converse ("וההפך:") phrasing.
   function scenarioTheorems(scenario) {
-    const { categoryKey, subcat } = scenario.correctSource;
-    return ALL_THEOREMS.filter(t => t.categoryKey === categoryKey && t.subcat === subcat && hasDiagram(t.diagram));
+    const { categoryKey, subcat, only } = scenario.correctSource;
+    return ALL_THEOREMS.filter(t => t.categoryKey === categoryKey && t.subcat === subcat
+      && (only ? only.includes(t.id) : hasDiagram(t.diagram)));
   }
+
+  // A true statement about the shape: one phrasing of the theorem, as the scenario allows.
+  const scenarioStatement = (scenario, t) =>
+    scenario.correctSource.forwardOnly ? theoremClauses(t.text)[0] : pickTheoremText(t.text);
 
   function game2Statements(scenario) {
     const theorems = scenarioTheorems(scenario);
@@ -91,7 +99,7 @@ const Quiz = (() => {
     const numFalse = Math.max(3, totalCount - theorems.length);
     const falseSubset = shuffle(scenario.falseStatements).slice(0, numFalse);
     return shuffle([
-      ...theorems.map(t => ({ text: pickTheoremText(t.text), isCorrect: true, theoremId: t.id })),
+      ...theorems.map(t => ({ text: scenarioStatement(scenario, t), isCorrect: true, theoremId: t.id })),
       ...falseSubset.map(text => ({ text, isCorrect: false })),
     ]);
   }
@@ -100,6 +108,6 @@ const Quiz = (() => {
 
   return {
     shuffle, pickOne, plainText, cleanText, truncate, theoremClauses, pickTheoremText, levelOf,
-    hasDiagram, diagram, game2Diagram, theoremDistractors, scenarioTheorems, game2Statements, theoremById,
+    hasDiagram, diagram, game2Diagram, theoremDistractors, scenarioTheorems, scenarioStatement, game2Statements, theoremById,
   };
 })();

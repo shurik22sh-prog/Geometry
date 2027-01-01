@@ -148,11 +148,11 @@ const Cards = (() => {
     trueFalse(card, open) {
       const t = card.ref;
       const shapes = GAME2_SCENARIOS.filter(sc => open.has(theoremTopic(sc.correctSource))
-        && sc.correctSource.categoryKey === t.categoryKey && sc.correctSource.subcat === t.subcat);
+        && Quiz.scenarioTheorems(sc).includes(t));
       if (!shapes.length) return null;
       const shape = pickOne(shapes);
       const showTrue = Math.random() < 0.6;
-      const statement = showTrue ? Quiz.pickTheoremText(t.text) : pickOne(shape.falseStatements);
+      const statement = showTrue ? Quiz.scenarioStatement(shape, t) : pickOne(shape.falseStatements);
       return { type: 'trueFalse', targetId: card.id, credits: showTrue ? [card.id] : [],
         statement, isTrue: showTrue, shapeTitle: shape.title, diagram: Quiz.game2Diagram(shape.diagramKey) };
     },
