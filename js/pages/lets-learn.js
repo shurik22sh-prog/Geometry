@@ -109,7 +109,7 @@ const PageLetsLearn = (() => {
       case 'textFromTerm':
         return `<div class="game-question-label">${type.prompt} <strong>${q.term}</strong>?</div>${QuizUI.choiceHtml(q.options)}`;
       case 'trueFalse':
-        return `<div class="game-question-label">${type.prompt}</div>
+        return `${diagram}<div class="game-question-label">${type.prompt} <strong>${q.shapeTitle}</strong>?</div>
                 <div class="ll-statement">${q.statement}</div>
                 ${QuizUI.choiceHtml([{ html: T.trueBtn, correct: q.isTrue }, { html: T.falseBtn, correct: !q.isTrue }], 'll-tf')}`;
       case 'shapeStatements':

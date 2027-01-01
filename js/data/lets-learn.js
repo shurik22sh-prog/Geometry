@@ -59,7 +59,7 @@ const LETS_LEARN = {
   // סוגי השאלות: prompt = מה מוצג, label = כותרת קצרה מעל השאלה.
   questionTypes: {
     theoremFromDiagram: { label: 'מה המשפט?',        prompt: 'לאיזה משפט מתאים השרטוט?' },
-    trueFalse:          { label: 'נכון או לא נכון?', prompt: 'האם המשפט נכון?' },
+    trueFalse:          { label: 'נכון או לא נכון?', prompt: 'האם המשפט נכון לגבי' },
     termFromText:       { label: 'מה המושג?',        prompt: 'איזה מושג מוגדר כך?' },
     termFromDiagram:    { label: 'מה בשרטוט?',       prompt: 'איזה מושג מתואר בשרטוט?' },
     textFromTerm:       { label: 'מה ההגדרה?',       prompt: 'מה ההגדרה של' },

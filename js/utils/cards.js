@@ -140,19 +140,21 @@ const Cards = (() => {
         [t, ...distractors].map(x => ({ html: Quiz.truncate(x.text), correct: x === t })), [card.id]);
     },
 
+    // Asked about a shown shape, as in Game 2: the shape's diagram and title are on screen,
+    // because many wrong statements ("all sides are equal") only make sense for a given shape.
     // True: one phrasing of the theorem (credits the card). False: a wrong statement about the
-    // same shape from game2.js (points only — it doesn't show the card's theorem).
+    // same shape from game2.js (points only). Only theorems of a shape that has a Game 2 scenario —
+    // otherwise there would be no wrong statements and the answer would always be "true".
     trueFalse(card, open) {
       const t = card.ref;
-      const scenarios = GAME2_SCENARIOS.filter(sc => open.has(theoremTopic(sc.correctSource)));
-      const same = scenarios.filter(sc => sc.correctSource.categoryKey === t.categoryKey && sc.correctSource.subcat === t.subcat);
-      const sameTopic = scenarios.filter(sc => theoremTopic(sc.correctSource) === card.topic);
-      const source = same.length ? same : sameTopic;
-      if (!source.length) return null;   // no wrong statements for this topic → the answer would always be "true"
+      const shapes = GAME2_SCENARIOS.filter(sc => open.has(theoremTopic(sc.correctSource))
+        && sc.correctSource.categoryKey === t.categoryKey && sc.correctSource.subcat === t.subcat);
+      if (!shapes.length) return null;
+      const shape = pickOne(shapes);
       const showTrue = Math.random() < 0.6;
-      const statement = showTrue ? Quiz.pickTheoremText(t.text) : pickOne(pickOne(source).falseStatements);
+      const statement = showTrue ? Quiz.pickTheoremText(t.text) : pickOne(shape.falseStatements);
       return { type: 'trueFalse', targetId: card.id, credits: showTrue ? [card.id] : [],
-        statement, isTrue: showTrue };
+        statement, isTrue: showTrue, shapeTitle: shape.title, diagram: Quiz.game2Diagram(shape.diagramKey) };
     },
 
     termFromText(card, open) {
